@@ -16,6 +16,8 @@ from rag_medicaments.bdpm import (
 )
 from rag_medicaments.molecules import identifier_molecules
 from rag_medicaments.open_medic import charger_open_medic
+from rag_medicaments.rcp import extraire_rcp
+from rag_medicaments.sections import trouver_incomplets
 from rag_medicaments.selection import (
     choisir_medicaments,
     choisir_molecules,
@@ -26,20 +28,55 @@ from rag_medicaments.selection import (
 logger = logging.getLogger(__name__)
 
 DOSSIER_BRUT = Path("data/raw")
+FICHIER_RCP = "rcps-20261208t103550z-aeae274b3758.csv.gz"
 FICHIER_MEDICAMENTS = Path("data/processed/medicaments.csv")
+
+
+def choisir_avec_rcp_complet(
+    boites: pd.DataFrame, choix: pd.DataFrame, chemin_rcp: Path
+) -> pd.DataFrame:
+    """Choisit un médicament par molécule, en écartant les RCP incomplets.
+
+    On choisit, on vérifie les RCP obtenus, et on recommence sans les
+    médicaments dont le RCP est absent ou incomplet, jusqu'à ce que tous
+    conviennent. Chaque tour relit l'export, ce qui prend environ 20 secondes.
+
+    Args:
+        boites: DataFrame renvoyé par relier_boites.
+        choix: DataFrame renvoyé par choisir_molecules.
+        chemin_rcp: Chemin vers l'export des RCP.
+
+    Returns:
+        Le DataFrame de choisir_medicaments, où chaque RCP est complet.
+    """
+    exclus: set[str] = set()
+    while True:
+        medicaments = choisir_medicaments(boites, choix, exclus)
+        codes = set(medicaments["code_cis"])
+        rcp = extraire_rcp(chemin_rcp, codes)
+
+        absents = codes - set(rcp["code_cis"])
+        a_remplacer = absents | trouver_incomplets(rcp)
+        if not a_remplacer:
+            return medicaments
+
+        est_a_remplacer = medicaments["code_cis"].isin(a_remplacer)
+        for nom in medicaments.loc[est_a_remplacer, "denomination"]:
+            logger.info("RCP incomplet, médicament remplacé : %s", nom)
+        exclus |= a_remplacer
 
 
 def preparer_medicaments(dossier_brut: Path, sortie: Path) -> pd.DataFrame:
     """Enchaîne toutes les étapes et enregistre la liste des médicaments.
 
     Args:
-        dossier_brut: Dossier contenant les quatre fichiers téléchargés.
+        dossier_brut: Dossier contenant les cinq fichiers téléchargés.
         sortie: Fichier CSV à écrire ; son dossier est créé si besoin.
 
     Returns:
         Le tableau enregistré, avec une ligne par molécule choisie.
     """
-    # 1. Charger les quatre fichiers et les relier
+    # 1. Charger les quatre tableaux et les relier
     boites = relier_boites(
         open_medic=charger_open_medic(dossier_brut / "NB_2025_cip13.CSV.gz"),
         presentations=charger_presentations(dossier_brut / "CIS_CIP_bdpm.txt"),
@@ -49,9 +86,9 @@ def preparer_medicaments(dossier_brut: Path, sortie: Path) -> pd.DataFrame:
         ),
     )
 
-    # 2. Choisir les molécules, puis un médicament pour chacune
+    # 2. Choisir les molécules, puis un médicament au RCP complet pour chacune
     choix = choisir_molecules(classer_molecules(boites))
-    medicaments = choisir_medicaments(boites, choix)
+    medicaments = choisir_avec_rcp_complet(boites, choix, dossier_brut / FICHIER_RCP)
 
     # 3. Enregistrer
     sortie.parent.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,7 @@
 """Choix des molécules du projet, d'après les volumes délivrés en France."""
 
 import logging
+from collections.abc import Collection
 
 import pandas as pd
 
@@ -115,7 +116,11 @@ def choisir_molecules(classement: pd.DataFrame, nombre: int = 100) -> pd.DataFra
     return choix[~est_exclue & ~est_vaccin].head(nombre).reset_index(drop=True)
 
 
-def choisir_medicaments(boites: pd.DataFrame, choix: pd.DataFrame) -> pd.DataFrame:
+def choisir_medicaments(
+    boites: pd.DataFrame,
+    choix: pd.DataFrame,
+    codes_exclus: Collection[str] = (),
+) -> pd.DataFrame:
     """Choisit le médicament qui représente chaque molécule.
 
     On prend le médicament le plus délivré, en préférant la voie orale quand
@@ -126,10 +131,15 @@ def choisir_medicaments(boites: pd.DataFrame, choix: pd.DataFrame) -> pd.DataFra
     Args:
         boites: DataFrame renvoyé par relier_boites.
         choix: DataFrame renvoyé par choisir_molecules.
+        codes_exclus: Codes CIS à ne pas retenir, par exemple parce que leur
+            RCP est incomplet. Le médicament suivant prend leur place.
 
     Returns:
         Le tableau choix, complété par le code_cis, la denomination et les
         voies_administration du médicament retenu.
+
+    Raises:
+        ValueError: Si une molécule n'a plus aucun médicament possible.
     """
     # Boîtes par médicament : un médicament peut avoir plusieurs tailles de boîte
     colonnes = ["molecule", "code_cis", "denomination", "voies_administration"]
@@ -146,10 +156,15 @@ def choisir_medicaments(boites: pd.DataFrame, choix: pd.DataFrame) -> pd.DataFra
 
     # Voie orale fréquente : seuls les médicaments oraux restent candidats
     candidats = medicaments[est_orale | (part_orale < PART_ORALE_MINIMALE)]
+    candidats = candidats[~candidats["code_cis"].isin(set(codes_exclus))]
 
     # À égalité de boîtes, le code CIS départage : le résultat est reproductible
     retenus = candidats.sort_values(
         ["nb_boites", "code_cis"], ascending=[False, True]
     ).drop_duplicates("molecule")
+
+    sans_medicament = set(choix["molecule"]) - set(retenus["molecule"])
+    if sans_medicament:
+        raise ValueError(f"Aucun médicament possible pour : {sorted(sans_medicament)}")
 
     return choix.merge(retenus[colonnes], on="molecule", validate="one_to_one")

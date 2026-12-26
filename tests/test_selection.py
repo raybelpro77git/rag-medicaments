@@ -119,3 +119,23 @@ def test_choisir_medicaments_prefere_la_voie_orale() -> None:
 
     assert medicaments["molecule"].tolist() == ["EXEMPLOL", "FICTIVINE"]
     assert medicaments["code_cis"].tolist() == ["B", "D"]
+
+
+def test_choisir_medicaments_remplace_un_code_exclu() -> None:
+    """Vérifie le remplacement d'un médicament, et l'erreur s'il n'en reste pas."""
+    boites = pd.DataFrame(
+        {
+            "molecule": ["EXEMPLOL", "EXEMPLOL"],
+            "code_cis": ["A", "B"],
+            "denomination": ["EXEMPLOL 1", "EXEMPLOL 2"],
+            "voies_administration": ["orale", "orale"],
+            "nb_boites": [20, 10],
+        }
+    )
+    choix = pd.DataFrame({"rang": [1], "molecule": ["EXEMPLOL"]})
+
+    medicaments = choisir_medicaments(boites, choix, codes_exclus={"A"})
+
+    assert medicaments["code_cis"].tolist() == ["B"]
+    with pytest.raises(ValueError, match="EXEMPLOL"):
+        choisir_medicaments(boites, choix, codes_exclus={"A", "B"})

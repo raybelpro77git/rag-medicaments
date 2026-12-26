@@ -11,7 +11,7 @@ rang,molecule,nb_boites,nb_medicaments,code_cis,denomination,voies_administratio
 10,LÉVOTHYROXINE,19940972,38,62080626,"LEVOTHYROX 75 microgrammes, comprimé sécable",orale
 11,OXAZÉPAM,18867379,6,68269975,"SERESTA 10 mg, comprimé",orale
 12,ALPRAZOLAM,18684075,24,67446077,"ALPRAZOLAM VIATRIS 0,25 mg, comprimé sécable",orale
-13,LIDOCAÏNE + PRILOCAÏNE,17712725,7,65151893,"LIDOCAINE/PRILOCAINE BIOGARAN 5 %, pansement adhésif cutané",cutanée
+13,LIDOCAÏNE + PRILOCAÏNE,17712725,7,65934455,"LIDOCAINE/PRILOCAINE ZENTIVA 5 %, pansement adhésif cutané",cutanée
 14,DICLOFÉNAC,17440867,29,66488326,"DICLOFENAC VIATRIS LP 75 mg, comprimé enrobé à libération prolongée",orale
 15,DESLORATADINE,17258333,20,61223605,"DESLORATADINE BIOGARAN 5 mg, comprimé pelliculé",orale
 16,IBUPROFÈNE,17051609,31,66281427,"SPIFEN 400 mg, comprimé pelliculé",orale
@@ -69,7 +69,7 @@ rang,molecule,nb_boites,nb_medicaments,code_cis,denomination,voies_administratio
 72,LÉVONORGESTREL + ÉTHINYLESTRADIOL,6570520,14,61400411,"OPTILOVA 20 microgrammes/100 microgrammes, comprimé pelliculé",orale
 73,LOPÉRAMIDE,6448852,11,63178870,"LOPERAMIDE VIATRIS 2 mg, gélule",orale
 74,PÉRINDOPRIL,6343839,42,68159048,"PERINDOPRIL ARGININE BIOGARAN 5 mg, comprimé pelliculé sécable",orale
-75,RACÉCADOTRIL,6215797,9,65348773,"RACECADOTRIL BGR 100 mg, gélule",orale
+75,RACÉCADOTRIL,6215797,9,63907986,"RACECADOTRIL VIATRIS 100 mg, gélule",orale
 76,LAMOTRIGINE,6214106,23,69658075,"LAMICTAL 100 mg, comprimé dispersible ou à croquer",orale
 77,BROMAZÉPAM,6189119,10,66796142,"LEXOMIL 6 mg, comprimé quadrisécable",orale
 78,FOSFOMYCINE,6123031,12,61935264,"FOSFOMYCINE VIATRIS ADULTES 3 g, granulés pour solution buvable en sachet",orale
