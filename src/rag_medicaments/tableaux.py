@@ -1,9 +1,11 @@
 """Conversion des tableaux HTML des RCP en texte lisible par un LLM."""
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from bs4 import Tag
+from bs4.element import PageElement
 
 # Dans certains RCP, une ancienne police a transformé les signes de comparaison
 # en d'autres symboles. On ne les corrige que devant un nombre et hors d'un mot :
@@ -32,6 +34,10 @@ DEBUT_CLASSE_ORGANE = re.compile(
 MOTIF_NOTE = re.compile(r"^\s*[*†‡§#]*(?:,?\s*[a-z])(?:\s*,\s*[a-z*†‡§#])*\s*$")
 
 
+# Balises qui commencent un nouveau bloc de texte dans une cellule
+BLOCS_CELLULE = ("p", "li", "h4", "h5", "div", "td", "th")
+
+
 @dataclass(eq=False)
 class Cellule:
     """Cellule d'un tableau ; une cellule fusionnée occupe plusieurs cases.
@@ -53,22 +59,16 @@ def nettoyer_texte(texte: str) -> str:
     return texte
 
 
-def extraire_texte(element: Tag) -> str:
-    """Renvoie le texte d'un élément sur une ligne, exposants compris.
-
-    Sans traitement, « kg/m<sup>2</sup> » deviendrait « kg/m2 » et la note de
-    « Céphalées<sup>a</sup> » se confondrait avec le mot. Un nombre reste donc
-    en exposant (« kg/m² ») et une note passe entre parenthèses
-    (« Céphalées (a) »).
-    """
+def _assembler_texte(elements: Iterable[PageElement]) -> str:
+    """Réunit des morceaux de texte, en traitant exposants et sauts de ligne."""
     morceaux = []
-    for enfant in element.descendants:
-        if isinstance(enfant, Tag):
-            if enfant.name == "br":
+    for element in elements:
+        if isinstance(element, Tag):
+            if element.name == "br":
                 morceaux.append(" ")
             continue
-        texte = str(enfant)
-        if enfant.find_parent("sup"):
+        texte = str(element)
+        if element.find_parent("sup"):
             if re.fullmatch(r"\s*[-+−]?\d+\s*", texte):
                 texte = texte.replace("−", "-").translate(EXPOSANTS)
             # Après un chiffre, une lettre est un ordinal : « 2e », pas une note
@@ -80,16 +80,40 @@ def extraire_texte(element: Tag) -> str:
     return nettoyer_texte("".join(morceaux))
 
 
+def extraire_texte(element: Tag) -> str:
+    """Renvoie le texte d'un élément sur une ligne, exposants compris.
+
+    Sans traitement, « kg/m<sup>2</sup> » deviendrait « kg/m2 » et la note de
+    « Céphalées<sup>a</sup> » se confondrait avec le mot. Un nombre reste donc
+    en exposant (« kg/m² ») et une note passe entre parenthèses
+    (« Céphalées (a) »).
+    """
+    return _assembler_texte(element.descendants)
+
+
 def _lire_cellule(cellule: Tag) -> Cellule:
-    """Lit une cellule HTML, qui peut contenir plusieurs paragraphes."""
-    blocs = [b for b in cellule.find_all(["p", "li"]) if not b.find(["p", "li"])]
-    textes = [t for t in map(extraire_texte, blocs or [cellule]) if t]
+    """Lit une cellule HTML, qui peut contenir plusieurs blocs de texte.
+
+    On part du texte, et non d'une liste de balises : ainsi, aucun mot ne peut
+    être oublié, quelle que soit la balise qui le contient.
+    """
+    groupes: list[list[PageElement]] = []
+    bloc_actuel = None
+    for element in cellule.descendants:
+        if isinstance(element, Tag) and element.name != "br":
+            continue
+        bloc = element.find_parent(BLOCS_CELLULE)
+        if bloc is not bloc_actuel:  # on change de paragraphe
+            groupes.append([])
+            bloc_actuel = bloc
+        groupes[-1].append(element)
+    textes = [t for t in map(_assembler_texte, groupes) if t]
 
     texte = ""
-    for bloc in textes:
+    for bloc_texte in textes:
         # Pas de virgule après une ponctuation ni avant une parenthèse
-        colle = texte.endswith((",", ".", ";", ":")) or bloc.startswith("(")
-        texte += ("" if not texte else " " if colle else ", ") + bloc
+        colle = texte.endswith((",", ".", ";", ":")) or bloc_texte.startswith("(")
+        texte += ("" if not texte else " " if colle else ", ") + bloc_texte
     return Cellule(texte=texte, nom=" ".join(textes))
 
 

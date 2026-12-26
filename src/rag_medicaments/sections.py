@@ -13,6 +13,9 @@ TITRES_SECTION = ("h2", "h3")
 # Groupe 1 : le numéro, sans son point final. Groupe 2 : le titre
 MOTIF_TITRE = re.compile(r"^(\d{1,2}(?:\.\d{1,2})?)\.?\s+(.+)$")
 
+# Une section réduite à « . » est vide : il faut au moins une lettre ou un chiffre
+MOTIF_MOT = re.compile(r"[^\W_]")
+
 # Sections dont le projet a besoin, une par type de question : posologie,
 # contre-indications, interactions, grossesse et effets indésirables
 SECTIONS_REQUISES = frozenset({"4.2", "4.3", "4.5", "4.6", "4.8"})
@@ -68,7 +71,7 @@ def decouper_sections(html: str) -> list[Section]:
     return [
         Section(numero, titre, "".join(str(e) for e in elements).strip())
         for numero, titre, elements in brutes
-        if any(e.get_text(strip=True) for e in elements)
+        if any(MOTIF_MOT.search(e.get_text()) for e in elements)
     ]
 
 

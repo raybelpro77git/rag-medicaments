@@ -120,3 +120,13 @@ def test_paragraphes_separes_par_des_virgules():
     )
 
     assert texte == "Organe : Peau | Rare : Prurit, Urticaire"
+
+
+def test_cellule_qui_melange_plusieurs_balises():
+    # Cas du Doliprane : une partie des effets indésirables est dans un h4
+    texte = convertir(
+        "<tr><td>Organe</td><td><p>Rare</p><h4>(&lt; 1/1000)</h4></td></tr>"
+        "<tr><td>Sang</td><td><p>Leucopénie,</p><h4>Neutropénie</h4>Anémie</td></tr>"
+    )
+
+    assert texte == "Organe : Sang | Rare (< 1/1000) : Leucopénie, Neutropénie, Anémie"

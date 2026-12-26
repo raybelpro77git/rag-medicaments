@@ -48,12 +48,15 @@ def test_trouver_incomplets_repere_une_section_vide() -> None:
         f"<h3>{numero}. Titre</h3><p>Texte</p>"
         for numero in ("4.2", "4.3", "4.5", "4.6", "4.8")
     )
-    # Le titre 4.3 est présent, mais son texte a disparu
-    incomplet = complet.replace(
-        "<h3>4.3. Titre</h3><p>Texte</p>", "<h3>4.3. Titre</h3>"
-    )
+    # Le titre 4.3 est présent, mais son texte a disparu ou se réduit à un point
+    section = "<h3>4.3. Titre</h3><p>Texte</p>"
+    vide = complet.replace(section, "<h3>4.3. Titre</h3>")
+    point = complet.replace(section, "<h3>4.3. Titre</h3><ul><li>.</li></ul>")
     rcp = pd.DataFrame(
-        {"code_cis": ["00000001", "00000002"], "html": [complet, incomplet]}
+        {
+            "code_cis": ["00000001", "00000002", "00000003"],
+            "html": [complet, vide, point],
+        }
     )
 
-    assert trouver_incomplets(rcp) == {"00000002"}
+    assert trouver_incomplets(rcp) == {"00000002", "00000003"}
