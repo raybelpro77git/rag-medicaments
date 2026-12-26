@@ -43,6 +43,7 @@ def test_decouper_sujets_reconnait_un_titre_non_signale() -> None:
         "Rare (≥ 1/10 000 à < 1/1 000)",  # fréquence, pas un sujet
         "Fréquence indéterminée : colite",
         "Voie orale.",
+        "2,5 mg",
     ],
 )
 def test_decouper_sujets_ne_prend_pas_tout_pour_un_titre(ligne: str) -> None:
@@ -69,6 +70,51 @@ def test_decouper_sujets_ne_melange_pas_les_degres_de_gravite() -> None:
         ["Associations contre-indiquées", "Colchicine"],
         ["Associations à prendre en compte", "Lithium"],
     ]
+
+
+@pytest.mark.parametrize(
+    ("texte", "attendu"),
+    [
+        (  # ramipril : la maladie est une ligne courte, ses doses des « ### »
+            (
+                "## Adultes\n\n### Sous diurétique\n\nPrudence.\n\n"
+                "Hypertension\n\nSeul ou associé.\n\n### Dose initiale\n\n2,5 mg\n\n"
+                "### Titration\n\n5 mg\n\nInsuffisance cardiaque\n\n"
+                "### Dose initiale\n\n1,25 mg\n\nMode d'administration\n\nVoie orale."
+            ),
+            [
+                "Adultes > Sous diurétique",
+                "Adultes > Hypertension",
+                "Adultes > Hypertension > Dose initiale",
+                "Adultes > Hypertension > Titration",
+                "Adultes > Insuffisance cardiaque > Dose initiale",
+                "Mode d'administration",
+            ],
+        ),
+        (  # vitamine D : « Adulte » suit « Enfant », malgré la ligne courte
+            "### Enfant\n\nProphylaxie\n\nA.\n\n### Adulte\n\nProphylaxie\n\nB.",
+            ["Enfant > Prophylaxie", "Adulte > Prophylaxie"],
+        ),
+        (  # association : chaque molécule a ses propres interactions
+            (
+                "## LIEES AU PARACETAMOL\n\n## Associations déconseillées\n\nA\n\n"
+                "## LIEES A L'OPIUM\n\n## Associations contre-indiquées\n\nB\n\n"
+                "## Associations déconseillées\n\nC"
+            ),
+            [
+                "LIEES AU PARACETAMOL > Associations déconseillées",
+                "LIEES A L'OPIUM > Associations contre-indiquées",
+                "LIEES A L'OPIUM > Associations déconseillées",
+            ],
+        ),
+    ],
+    ids=["ramipril", "vitamine D", "association"],
+)
+def test_decouper_sujets_retrouve_le_titre_qui_contient_les_autres(
+    texte: str, attendu: list[str]
+) -> None:
+    """Vérifie qu'une dose garde sa maladie, et une interaction sa molécule."""
+    assert [" > ".join(sujet.titres) for sujet in decouper_sujets(texte)] == attendu
 
 
 def test_couper_sujet_laisse_un_sujet_court_entier() -> None:

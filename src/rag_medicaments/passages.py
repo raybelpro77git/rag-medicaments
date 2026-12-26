@@ -11,13 +11,27 @@ NIVEAU_LIGNE_COURTE = 3
 # Une ligne courte et sans ponctuation finale est presque toujours un titre que
 # le RCP n'a pas signalé : « Insuffisance rénale »
 LONGUEUR_MAX_TITRE = 120
-MOTIF_LIGNE_COURTE = re.compile(r"[A-ZÀÂÇÉÈÊÎÔŒ0-9][^\n|]*[^\s.;,:!?…]")
+# Un numéro est permis (« 2. Produits… »), mais pas une dose seule (« 2,5 mg »)
+MOTIF_LIGNE_COURTE = re.compile(r"(?:\d+[.)] )?[A-ZÀÂÇÉÈÊÎÔŒ][^\n|]*[^\s.;,:!?…]")
 
 # Les degrés de gravité d'une interaction s'excluent : « Associations à prendre
 # en compte » n'est jamais une partie de « Associations contre-indiquées »
 MOTIF_GRAVITE = re.compile(
     r"associations?\b.*(?:contre-indiqu|déconseill|précaution|prendre en compte)",
     re.IGNORECASE,
+)
+
+# « Mode d'administration » concerne toute la section, même mal signalé
+MOTIF_GENERAL = re.compile(r"(?:posologie|mode d'administration)$", re.IGNORECASE)
+MOTIF_POSOLOGIE = re.compile(r"(?:posologie|dose)$", re.IGNORECASE)
+
+# Titres qui n'ont pas de sens seuls : « Dose initiale » de quoi ? La liste reste
+# courte : « Doses maximales » peut concerner tous les patients
+MOTIF_DOSE = re.compile(r"(?:adultes?\b|dose initiale|titration)", re.IGNORECASE)
+
+# Groupes de patients : « Adulte » suit « Enfant », il n'en est pas une partie
+MOTIF_PATIENT = re.compile(
+    r"(?:adulte|enfant|adolescent|sujet|nourrisson)", re.IGNORECASE
 )
 
 # Exceptions : « Rare (≥ 1/10 000) » ou « Fréquence indéterminée : colite »
@@ -34,6 +48,22 @@ TAILLE_MAX_ANNONCE = 50
 
 
 @dataclass
+class Titre:
+    """Titre ouvert pendant la lecture d'une section.
+
+    Attributes:
+        texte: Texte du titre.
+        origine: Niveau donné par sa forme (voir MARQUES_TITRE).
+        niveau: Niveau réel, plus général si la suite montre qu'il contient
+            d'autres titres.
+    """
+
+    texte: str
+    origine: int
+    niveau: float
+
+
+@dataclass
 class Sujet:
     """Partie d'une section qui parle d'un seul sujet.
 
@@ -47,6 +77,11 @@ class Sujet:
     blocs: list[str] = field(default_factory=list)
 
 
+def _est_general(titre: str) -> bool:
+    """Dit si un titre est toujours au premier niveau, quelle que soit sa forme."""
+    return bool(MOTIF_GRAVITE.match(titre) or MOTIF_GENERAL.match(titre))
+
+
 def _lire_titre(bloc: str) -> tuple[int, str] | None:
     """Renvoie le niveau et le texte d'un titre, ou None si ce n'en est pas un.
 
@@ -58,7 +93,7 @@ def _lire_titre(bloc: str) -> tuple[int, str] | None:
     for marque, niveau in MARQUES_TITRE.items():
         if bloc.startswith(marque) and "\n" not in bloc:
             titre = bloc.removeprefix(marque).rstrip(" :")
-            return (1 if MOTIF_GRAVITE.match(titre) else niveau), titre
+            return (1 if _est_general(titre) else niveau), titre
 
     if (
         len(bloc) <= LONGUEUR_MAX_TITRE
@@ -66,15 +101,71 @@ def _lire_titre(bloc: str) -> tuple[int, str] | None:
         and " : " not in bloc
         and not MOTIF_FREQUENCE.match(bloc)
     ):
-        return (1 if MOTIF_GRAVITE.match(bloc) else NIVEAU_LIGNE_COURTE), bloc
+        return (1 if _est_general(bloc) else NIVEAU_LIGNE_COURTE), bloc
     return None
+
+
+def _depend_du_precedent(titre: str) -> bool:
+    """Dit si un titre peut préciser un titre de même forme placé avant lui.
+
+    « Associations contre-indiquées » peut suivre « Liées à la codéine ».
+    « Mode d'administration », lui, ouvre toujours une nouvelle partie.
+    """
+    motifs = (MOTIF_GRAVITE, MOTIF_DOSE, MOTIF_POSOLOGIE)
+    return any(motif.match(titre) for motif in motifs)
+
+
+def _contient(ouverts: list[Titre], est_vide: bool, niveau: int, suivant: str) -> bool:
+    """Dit si le dernier titre contient le suivant, alors que leur forme dit l'inverse.
+
+    Dans certains RCP, la maladie est une simple ligne courte (« Hypertension »)
+    et ses doses sont de vrais sous-titres (« Dose initiale »). Se fier à la
+    forme donnerait une dose sans sa maladie.
+
+    Args:
+        ouverts: Titres ouverts, du plus général au plus précis.
+        est_vide: Vrai si le dernier titre n'a encore aucun texte.
+        niveau: Niveau du titre suivant, d'après sa forme.
+        suivant: Texte du titre suivant.
+    """
+    *parents, titre = ouverts
+    est_ligne_courte = titre.origine == NIVEAU_LIGNE_COURTE
+    est_phrase = " : " in titre.texte or titre.texte.endswith(".")
+    if niveau > titre.niveau or titre.origine > NIVEAU_LIGNE_COURTE or est_phrase:
+        return False
+    if MOTIF_PATIENT.match(suivant) and any(
+        parent.origine == niveau and MOTIF_PATIENT.match(parent.texte)
+        for parent in parents
+    ):
+        return False
+    if MOTIF_DOSE.match(suivant):
+        return est_vide or (est_ligne_courte and niveau < titre.niveau)
+    return est_vide and (
+        _depend_du_precedent(suivant) or (est_ligne_courte and niveau == 2)
+    )
+
+
+def _fermer_titres(ouverts: list[Titre], niveau: int, suivant: str) -> list[Titre]:
+    """Renvoie les titres qui restent ouverts quand on lit le suivant."""
+    depend = _depend_du_precedent(suivant)
+    restants = []
+    for titre in ouverts:
+        if niveau <= titre.niveau:
+            continue
+        # Même forme qu'un titre devenu plus général : c'est son successeur,
+        # « Insuffisance cardiaque » après « Hypertension »
+        if niveau == titre.origine and not depend:
+            break
+        restants.append(titre)
+    return restants
 
 
 def decouper_sujets(texte: str) -> list[Sujet]:
     """Découpe le texte d'une section en sujets, à chaque sous-titre.
 
     Le texte n'est ni modifié ni réordonné. Un titre suivi d'aucun texte
-    devient le texte de son propre sujet : aucun mot n'est perdu.
+    devient le texte de son propre sujet s'il ne contient pas les titres
+    suivants : aucun mot n'est perdu.
 
     Args:
         texte: Texte d'une section, écrit par convertir_section.
@@ -84,35 +175,40 @@ def decouper_sujets(texte: str) -> list[Sujet]:
         seul sujet, sans titre.
     """
     sujets: list[Sujet] = []
-    ouverts: list[tuple[int, str]] = []  # titres en cours, avec leur niveau
-    en_attente = False  # vrai si le dernier titre n'a encore aucun texte
-
-    def fermer_titre_vide() -> None:
-        if en_attente:
-            *parents, (_, dernier) = ouverts
-            sujets.append(Sujet([t for _, t in parents], [dernier]))
+    ouverts: list[Titre] = []
+    est_vide = False  # vrai si le dernier titre ouvert n'a encore aucun texte
 
     for bloc in texte.split("\n\n"):
-        titre = _lire_titre(bloc)
-        if titre is None:
-            if en_attente or not sujets:
-                sujets.append(Sujet([t for _, t in ouverts]))
-                en_attente = False
+        lu = _lire_titre(bloc)
+        if lu is None:
+            if est_vide or not sujets:
+                sujets.append(Sujet([titre.texte for titre in ouverts]))
+                est_vide = False
             sujets[-1].blocs.append(bloc)
             continue
 
-        niveau = titre[0]
-        dernier_niveau = ouverts[-1][0] if ouverts else 0
-        # Un titre juste après un titre plus général le précise : rien à fermer.
-        # Deux lignes courtes de suite se précisent aussi : « Adultes », « Zona »
-        precise = niveau > dernier_niveau or niveau == NIVEAU_LIGNE_COURTE
-        if not (en_attente and precise and dernier_niveau <= niveau):
-            fermer_titre_vide()
-            ouverts = [t for t in ouverts if t[0] < niveau]
-        ouverts.append(titre)
-        en_attente = True
+        niveau, nom = lu
+        dernier = ouverts[-1] if ouverts else None
+        # Deux lignes courtes de suite se précisent : « Adultes », « Zona »
+        precise = est_vide and dernier.origine == niveau == NIVEAU_LIGNE_COURTE
+        if not precise:
+            if dernier and _contient(ouverts, est_vide, niveau, nom):
+                dernier.niveau = niveau - 0.5
+            restants = _fermer_titres(ouverts, niveau, nom)
 
-    fermer_titre_vide()
+            if dernier and dernier not in restants and est_vide:
+                *parents, _ = ouverts
+                sujets.append(Sujet([t.texte for t in parents], [dernier.texte]))
+            elif restants and restants[-1] is dernier and not est_vide:
+                # Le titre a changé de place : corriger le sujet déjà formé
+                sujets[-1].titres = [titre.texte for titre in restants]
+            ouverts = restants
+        ouverts.append(Titre(nom, niveau, niveau))
+        est_vide = True
+
+    if est_vide:
+        *parents, dernier = ouverts
+        sujets.append(Sujet([t.texte for t in parents], [dernier.texte]))
     return sujets
 
 
