@@ -46,6 +46,16 @@ TITRES_ORIGINAUX = {
 CLASSE_PUCE = re.compile(r"^AmmListePuces(\d)$")
 PUCES = {"·", "o", "§", "-"}
 
+# Médicaments autorisés au niveau européen : l'export ne donne pas leur lien.
+# Leurs 5 sections ont été comparées à ces documents le 26/12/2026 : rien n'y manque
+ADRESSE_EMA = "https://www.ema.europa.eu/fr/documents/product-information/"
+LIENS_EMA = {
+    "61186021": ADRESSE_EMA + "rivaroxaban-viatris-epar-product-information_fr.pdf",
+    "61902218": ADRESSE_EMA + "eliquis-epar-product-information_fr.pdf",
+    "67456363": ADRESSE_EMA + "forxiga-epar-product-information_fr.pdf",
+    "68378405": ADRESSE_EMA + "toujeo-epar-product-information_fr.pdf",
+}
+
 
 def telecharger_originaux(rcp: pd.DataFrame, dossier: Path) -> dict[str, Path]:
     """Télécharge le RCP d'origine de chaque médicament qui a un lien.
@@ -179,6 +189,10 @@ def charger_rcp(
     L'export donne la date et le lien de chaque RCP. Son texte n'est gardé que
     pour les médicaments sans lien, puisqu'il peut être incomplet.
 
+    Pour les médicaments de LIENS_EMA, le lien mène au document européen, un
+    PDF qui sert de source à citer. Leur date est retirée : celle de l'export,
+    quand elle existe, est la date d'autorisation et non celle du RCP.
+
     Args:
         chemin_export: Chemin vers l'export des RCP.
         codes_cis: Codes CIS des médicaments à charger.
@@ -196,4 +210,9 @@ def charger_rcp(
     }
     # map donne une valeur vide sans original : fillna remet le HTML de l'export
     rcp["html"] = rcp["code_cis"].map(originaux).fillna(rcp["html"])
+
+    # Après le téléchargement : ces PDF ne doivent pas être lus comme du HTML
+    est_ema = rcp["code_cis"].isin(LIENS_EMA)
+    rcp.loc[est_ema, "url_source"] = rcp["code_cis"].map(LIENS_EMA)
+    rcp.loc[est_ema, "date_notification"] = None
     return rcp

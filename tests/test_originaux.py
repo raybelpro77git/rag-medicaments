@@ -5,7 +5,12 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from rag_medicaments.originaux import convertir_original, telecharger_originaux
+from rag_medicaments.originaux import (
+    LIENS_EMA,
+    charger_rcp,
+    convertir_original,
+    telecharger_originaux,
+)
 from rag_medicaments.sections import decouper_sections
 from rag_medicaments.texte import convertir_section
 
@@ -90,3 +95,32 @@ def test_convertir_original_repare_les_caracteres() -> None:
     )
 
     assert texte == "l'œdème (≥ 1/10), 20 µg, 5 mg/m³"
+
+
+def test_charger_rcp_choisit_la_bonne_source(tmp_path: Path) -> None:
+    """Vérifie le texte, le lien et la date, avec et sans RCP d'origine."""
+    original = tmp_path / "original.html"
+    original.write_text(
+        '<body><p class="AmmAnnexeTitre"><a name="RcpTitre">Original</a></p></body>',
+        encoding="utf-8",
+    )
+    export = tmp_path / "export.csv"
+    pd.DataFrame(
+        {
+            "cis": ["00000001", "61902218"],  # le second est Eliquis
+            "rcp_html": ["<p>Export</p>", "<p>Export</p>"],
+            "rcp_date_notif": ["2026-01-15", "2012-11-12"],
+            "rcp_catalog_url": [original.as_uri(), None],
+        }
+    ).to_csv(export, index=False)
+
+    rcp = charger_rcp(export, ["00000001", "61902218"], tmp_path / "originaux")
+
+    national, europeen = rcp.to_dict("records")
+    assert "Original" in national["html"]
+    assert national["url_source"] == original.as_uri()
+    assert national["date_notification"] == "2026-01-15"
+
+    assert europeen["html"] == "<p>Export</p>"
+    assert europeen["url_source"] == LIENS_EMA["61902218"]
+    assert pd.isna(europeen["date_notification"])
