@@ -3,7 +3,12 @@
 import pandas as pd
 import pytest
 
-from rag_medicaments.selection import choisir_molecules, classer_molecules
+from rag_medicaments.selection import (
+    choisir_medicaments,
+    choisir_molecules,
+    classer_molecules,
+    relier_boites,
+)
 
 
 @pytest.fixture
@@ -29,6 +34,8 @@ def tableaux() -> dict[str, pd.DataFrame]:
         "specialites": pd.DataFrame(
             {
                 "code_cis": ["A", "B", "C", "D"],
+                "denomination": ["EXEMPLOL 1", "EXEMPLOL 2", "FICTIVINE", "ANCIENOL"],
+                "voies_administration": ["orale"] * 4,
                 "etat_commercialisation": ["Commercialisée"] * 3
                 + ["Non commercialisée"],
             }
@@ -46,14 +53,14 @@ def test_classer_molecules_additionne_et_trie(
     tableaux: dict[str, pd.DataFrame],
 ) -> None:
     """Vérifie les sommes, le tri et l'exclusion des non commercialisés."""
-    classement = classer_molecules(**tableaux)
+    classement = classer_molecules(relier_boites(**tableaux))
 
     assert classement["molecule"].tolist() == ["EXEMPLOL", "FICTIVINE"]
     assert classement["nb_boites"].tolist() == [60, 50]
     assert classement["nb_medicaments"].tolist() == [2, 1]
 
 
-def test_classer_molecules_refuse_un_code_en_double(
+def test_relier_boites_refuse_un_code_en_double(
     tableaux: dict[str, pd.DataFrame],
 ) -> None:
     """Vérifie qu'un CIP13 en double est signalé, au lieu de fausser les sommes."""
@@ -61,7 +68,7 @@ def test_classer_molecules_refuse_un_code_en_double(
     tableaux["presentations"] = pd.concat([presentations, presentations.head(1)])
 
     with pytest.raises(pd.errors.MergeError):
-        classer_molecules(**tableaux)
+        relier_boites(**tableaux)
 
 
 def test_choisir_molecules_remplace_les_exclusions() -> None:
@@ -84,3 +91,31 @@ def test_choisir_molecules_remplace_les_exclusions() -> None:
     assert choix["molecule"].tolist() == ["EXEMPLOL", "FICTIVINE"]
     # Le rang d'origine est gardé : FICTIVINE était quatrième
     assert choix["rang"].tolist() == [1, 4]
+
+
+def test_choisir_medicaments_prefere_la_voie_orale() -> None:
+    """Vérifie la préférence pour la voie orale, seulement si elle est fréquente."""
+    boites = pd.DataFrame(
+        [
+            # EXEMPLOL : le gel est premier, mais 60 % des boîtes sont orales
+            ("EXEMPLOL", "A", "EXEMPLOL gel", "cutanée", 40),
+            ("EXEMPLOL", "B", "EXEMPLOL 200 mg", "orale", 35),
+            ("EXEMPLOL", "C", "EXEMPLOL 400 mg", "orale", 25),
+            # FICTIVINE : la voie orale est rare (5 %), on garde le collyre
+            ("FICTIVINE", "D", "FICTIVINE collyre", "ophtalmique", 95),
+            ("FICTIVINE", "E", "FICTIVINE comprimé", "orale", 5),
+        ],
+        columns=[
+            "molecule",
+            "code_cis",
+            "denomination",
+            "voies_administration",
+            "nb_boites",
+        ],
+    )
+    choix = pd.DataFrame({"rang": [1, 2], "molecule": ["EXEMPLOL", "FICTIVINE"]})
+
+    medicaments = choisir_medicaments(boites, choix)
+
+    assert medicaments["molecule"].tolist() == ["EXEMPLOL", "FICTIVINE"]
+    assert medicaments["code_cis"].tolist() == ["B", "D"]

@@ -24,21 +24,22 @@ EXCLUSIONS = {
 # chaque année : on le reconnaît à cette partie fixe
 TEXTE_VACCIN_GRIPPE = "VIRUS DE LA GRIPPE"
 
+VOIE_ORALE = "orale"
 
-def classer_molecules(
+# Part des boîtes à partir de laquelle on préfère la voie orale
+PART_ORALE_MINIMALE = 0.10
+
+
+def relier_boites(
     open_medic: pd.DataFrame,
     presentations: pd.DataFrame,
     specialites: pd.DataFrame,
     molecules: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Classe les molécules par nombre de boîtes délivrées.
+    """Relie chaque boîte délivrée à son médicament et à sa molécule.
 
-    Relie les quatre tableaux grâce à leurs codes : le CIP13 d'une boîte donne
-    le code CIS de son médicament, qui donne sa molécule. Les médicaments qui
-    ne sont plus commercialisés sont ignorés.
-
-    Les bénéficiaires ne sont pas additionnés : une personne qui a pris deux
-    médicaments de la même molécule serait comptée deux fois.
+    Le CIP13 d'une boîte donne le code CIS de son médicament, qui donne sa
+    molécule. Les médicaments qui ne sont plus commercialisés sont ignorés.
 
     Args:
         open_medic: DataFrame renvoyé par charger_open_medic.
@@ -47,21 +48,37 @@ def classer_molecules(
         molecules: DataFrame renvoyé par identifier_molecules.
 
     Returns:
-        Un DataFrame trié du plus au moins délivré, avec les colonnes :
-        molecule, nb_boites, nb_medicaments.
+        Un DataFrame avec une ligne par boîte et les colonnes : cip13,
+        nb_boites, code_cis, denomination, voies_administration, molecule.
     """
     est_commercialisee = specialites["etat_commercialisation"] == COMMERCIALISEE
-    commercialises = specialites.loc[est_commercialisee, ["code_cis"]]
+    commercialises = specialites.loc[
+        est_commercialisee, ["code_cis", "denomination", "voies_administration"]
+    ]
 
     # validate="many_to_one" : erreur si un code existe en double à droite,
     # car ses boîtes seraient comptées plusieurs fois
-    boites = (
+    return (
         open_medic[["cip13", "nb_boites"]]
         .merge(presentations[["cip13", "code_cis"]], on="cip13", validate="many_to_one")
         .merge(commercialises, on="code_cis", validate="many_to_one")
         .merge(molecules, on="code_cis", validate="many_to_one")
     )
 
+
+def classer_molecules(boites: pd.DataFrame) -> pd.DataFrame:
+    """Classe les molécules par nombre de boîtes délivrées.
+
+    Les bénéficiaires ne sont pas additionnés : une personne qui a pris deux
+    médicaments de la même molécule serait comptée deux fois.
+
+    Args:
+        boites: DataFrame renvoyé par relier_boites.
+
+    Returns:
+        Un DataFrame trié du plus au moins délivré, avec les colonnes :
+        molecule, nb_boites, nb_medicaments.
+    """
     return (
         boites.groupby("molecule")
         .agg(nb_boites=("nb_boites", "sum"), nb_medicaments=("code_cis", "nunique"))
@@ -96,3 +113,43 @@ def choisir_molecules(classement: pd.DataFrame, nombre: int = 100) -> pd.DataFra
     est_vaccin = choix["molecule"].str.contains(TEXTE_VACCIN_GRIPPE, regex=False)
 
     return choix[~est_exclue & ~est_vaccin].head(nombre).reset_index(drop=True)
+
+
+def choisir_medicaments(boites: pd.DataFrame, choix: pd.DataFrame) -> pd.DataFrame:
+    """Choisit le médicament qui représente chaque molécule.
+
+    On prend le médicament le plus délivré, en préférant la voie orale quand
+    elle représente au moins PART_ORALE_MINIMALE des boîtes de la molécule.
+    Sans cette préférence, l'ibuprofène serait représenté par un gel, dont le
+    RCP dit peu de choses sur les interactions ou la posologie des comprimés.
+
+    Args:
+        boites: DataFrame renvoyé par relier_boites.
+        choix: DataFrame renvoyé par choisir_molecules.
+
+    Returns:
+        Le tableau choix, complété par le code_cis, la denomination et les
+        voies_administration du médicament retenu.
+    """
+    # Boîtes par médicament : un médicament peut avoir plusieurs tailles de boîte
+    colonnes = ["molecule", "code_cis", "denomination", "voies_administration"]
+    medicaments = boites.groupby(colonnes, as_index=False)["nb_boites"].sum()
+
+    # Part de la voie orale dans les boîtes de chaque molécule
+    est_orale = medicaments["voies_administration"].str.contains(VOIE_ORALE)
+    molecule = medicaments["molecule"]
+    total = medicaments["nb_boites"].groupby(molecule).transform("sum")
+    total_oral = (
+        medicaments["nb_boites"].where(est_orale, 0).groupby(molecule).transform("sum")
+    )
+    part_orale = total_oral / total
+
+    # Voie orale fréquente : seuls les médicaments oraux restent candidats
+    candidats = medicaments[est_orale | (part_orale < PART_ORALE_MINIMALE)]
+
+    # À égalité de boîtes, le code CIS départage : le résultat est reproductible
+    retenus = candidats.sort_values(
+        ["nb_boites", "code_cis"], ascending=[False, True]
+    ).drop_duplicates("molecule")
+
+    return choix.merge(retenus[colonnes], on="molecule", validate="one_to_one")
