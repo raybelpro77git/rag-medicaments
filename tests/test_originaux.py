@@ -1,11 +1,13 @@
-"""Tests du téléchargement des RCP d'origine, sans connexion à Internet."""
+"""Tests des RCP d'origine, sans connexion à Internet."""
 
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
-from rag_medicaments.originaux import telecharger_originaux
+from rag_medicaments.originaux import convertir_original, telecharger_originaux
+from rag_medicaments.sections import decouper_sections
+from rag_medicaments.texte import convertir_section
 
 
 def creer_rcp(url: str | None) -> pd.DataFrame:
@@ -45,3 +47,46 @@ def test_telecharger_originaux_refuse_une_page_d_erreur(tmp_path: Path) -> None:
         telecharger_originaux(creer_rcp(page.as_uri()), dossier)
 
     assert list(dossier.iterdir()) == []
+
+
+def convertir(corps: str) -> str:
+    """Convertit le corps d'un RCP d'origine, jusqu'au texte de sa section."""
+    titre = '<p class="AmmAnnexeTitre2">4.3. Contre-indications</p>'
+    html = convertir_original(f"<html><body>{titre}{corps}</body></html>")
+    [section] = decouper_sections(html)
+    return convertir_section(section.html)
+
+
+def test_convertir_original_garde_toutes_les_puces() -> None:
+    """Vérifie la première puce, perdue par l'export, et les sous-listes."""
+    symbole = '<span style="font-family:Symbol">·<span>   </span></span>'
+    texte = convertir(
+        f'<p class="AmmListePuces1">{symbole}Hypersensibilité</p><p>&nbsp;</p>'
+        '<p class="AmmListePuces2"><span>o  </span>au paracétamol</p>'
+        f'<p class="AmmListePuces1">{symbole}Insuffisance hépatique</p>'
+    )
+
+    assert texte == ("- Hypersensibilité\n  - au paracétamol\n- Insuffisance hépatique")
+
+
+def test_convertir_original_titres_et_conteneurs() -> None:
+    """Vérifie les sous-titres et un tableau dans un <div>, avec une puce."""
+    texte = convertir(
+        '<p class="AmmAnnexeTitre3">Adulte</p><p class="AmmCorpsTexte">1 g</p>'
+        "<div><table><tr><td>Poids</td><td>Dose</td></tr>"
+        '<tr><td><p class="AmmListePuces1"><span>·</span>50 kg</p></td>'
+        "<td>1 g</td></tr></table></div>"
+    )
+
+    assert texte == "## Adulte\n\n1 g\n\nPoids : 50 kg | Dose : 1 g"
+
+
+def test_convertir_original_repare_les_caracteres() -> None:
+    """Vérifie les signes de la police Symbol, l'apostrophe et la lettre œ."""
+    symbole = '<span style="font-family:Symbol">{}</span>'
+    texte = convertir(
+        f"<p>l\x92\x9cdème ({symbole.format('³')} 1/10), "
+        f"20 {symbole.format('m')}g, 5 mg/m³</p>"
+    )
+
+    assert texte == "l'œdème (≥ 1/10), 20 µg, 5 mg/m³"
