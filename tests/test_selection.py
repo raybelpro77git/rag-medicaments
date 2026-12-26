@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from rag_medicaments.selection import classer_molecules
+from rag_medicaments.selection import choisir_molecules, classer_molecules
 
 
 @pytest.fixture
@@ -62,3 +62,25 @@ def test_classer_molecules_refuse_un_code_en_double(
 
     with pytest.raises(pd.errors.MergeError):
         classer_molecules(**tableaux)
+
+
+def test_choisir_molecules_remplace_les_exclusions() -> None:
+    """Vérifie que les produits exclus laissent leur place aux suivants."""
+    classement = pd.DataFrame(
+        {
+            "molecule": [
+                "EXEMPLOL",
+                "CHLORHEXIDINE",
+                "ANTIGÈNES DE SURFACE DU VIRUS DE LA GRIPPE, SOUCHE A/TEST/2025",
+                "FICTIVINE",
+                "ANCIENOL",
+            ],
+            "nb_boites": [50, 40, 30, 20, 10],
+        }
+    )
+
+    choix = choisir_molecules(classement, nombre=2)
+
+    assert choix["molecule"].tolist() == ["EXEMPLOL", "FICTIVINE"]
+    # Le rang d'origine est gardé : FICTIVINE était quatrième
+    assert choix["rang"].tolist() == [1, 4]
