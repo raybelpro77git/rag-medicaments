@@ -52,10 +52,8 @@ def preparer_vecteurs(chemin_passages: Path, sortie: Path) -> np.ndarray:
     Returns:
         Les vecteurs enregistrés.
     """
-    # dtype et convert_dates : garder les codes et les dates en texte
-    passages = pd.read_json(
-        chemin_passages, lines=True, dtype=False, convert_dates=False
-    )
+    # dtype=False : garder les codes et les dates en texte
+    passages = pd.read_json(chemin_passages, lines=True, dtype=False)
     vecteurs = vectoriser(charger_modele(), assembler_textes(passages))
 
     sortie.parent.mkdir(parents=True, exist_ok=True)

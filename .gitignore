@@ -20,6 +20,9 @@ data/processed/passages.jsonl
 # Vecteurs : recréés par preparer_vecteurs
 data/processed/vecteurs.npz
 
+# Base Qdrant : recréée par preparer_index
+data/qdrant/
+
 # Secrets (clés d'API)
 .env
 

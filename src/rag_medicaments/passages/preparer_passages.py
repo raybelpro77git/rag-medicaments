@@ -95,10 +95,8 @@ def preparer_passages(chemin_sections: Path, sortie: Path) -> pd.DataFrame:
     Returns:
         Le tableau enregistré.
     """
-    # dtype et convert_dates : garder les codes et les dates en texte
-    sections = pd.read_json(
-        chemin_sections, lines=True, dtype=False, convert_dates=False
-    )
+    # dtype=False : garder les codes et les dates en texte
+    sections = pd.read_json(chemin_sections, lines=True, dtype=False)
     passages = construire_passages(sections)
 
     sortie.parent.mkdir(parents=True, exist_ok=True)
