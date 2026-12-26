@@ -1,0 +1,64 @@
+"""Tests du choix des molécules."""
+
+import pandas as pd
+import pytest
+
+from rag_medicaments.selection import classer_molecules
+
+
+@pytest.fixture
+def tableaux() -> dict[str, pd.DataFrame]:
+    """Retourne quatre petits tableaux reliés entre eux.
+
+    EXEMPLOL a deux médicaments (3 boîtes), FICTIVINE un seul, et ANCIENOL
+    n'est plus commercialisé.
+    """
+    return {
+        "open_medic": pd.DataFrame(
+            {
+                "cip13": ["A1", "A2", "B1", "C1", "D1", "INCONNU"],
+                "nb_boites": [10, 20, 30, 50, 999, 999],
+            }
+        ),
+        "presentations": pd.DataFrame(
+            {
+                "cip13": ["A1", "A2", "B1", "C1", "D1"],
+                "code_cis": ["A", "A", "B", "C", "D"],
+            }
+        ),
+        "specialites": pd.DataFrame(
+            {
+                "code_cis": ["A", "B", "C", "D"],
+                "etat_commercialisation": ["Commercialisée"] * 3
+                + ["Non commercialisée"],
+            }
+        ),
+        "molecules": pd.DataFrame(
+            {
+                "code_cis": ["A", "B", "C", "D"],
+                "molecule": ["EXEMPLOL", "EXEMPLOL", "FICTIVINE", "ANCIENOL"],
+            }
+        ),
+    }
+
+
+def test_classer_molecules_additionne_et_trie(
+    tableaux: dict[str, pd.DataFrame],
+) -> None:
+    """Vérifie les sommes, le tri et l'exclusion des non commercialisés."""
+    classement = classer_molecules(**tableaux)
+
+    assert classement["molecule"].tolist() == ["EXEMPLOL", "FICTIVINE"]
+    assert classement["nb_boites"].tolist() == [60, 50]
+    assert classement["nb_medicaments"].tolist() == [2, 1]
+
+
+def test_classer_molecules_refuse_un_code_en_double(
+    tableaux: dict[str, pd.DataFrame],
+) -> None:
+    """Vérifie qu'un CIP13 en double est signalé, au lieu de fausser les sommes."""
+    presentations = tableaux["presentations"]
+    tableaux["presentations"] = pd.concat([presentations, presentations.head(1)])
+
+    with pytest.raises(pd.errors.MergeError):
+        classer_molecules(**tableaux)
