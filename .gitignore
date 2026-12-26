@@ -12,8 +12,10 @@ wheels/
 # Données brutes : à retélécharger depuis la BDPM, jamais versionnées
 data/raw/
 
-# Texte des RCP : recréé par preparer_sections, licence de l'export à confirmer
+# Texte des RCP : recréé par preparer_sections et preparer_passages, licence de
+# l'export à confirmer
 data/processed/sections.jsonl
+data/processed/passages.jsonl
 
 # Secrets (clés d'API)
 .env
