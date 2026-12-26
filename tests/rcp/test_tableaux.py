@@ -3,7 +3,11 @@
 import pytest
 from bs4 import BeautifulSoup
 
-from rag_medicaments.tableaux import convertir_tableau, extraire_texte, nettoyer_texte
+from rag_medicaments.rcp.tableaux import (
+    convertir_tableau,
+    extraire_texte,
+    nettoyer_texte,
+)
 
 
 def convertir(lignes: str) -> str:

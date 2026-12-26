@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from rag_medicaments.sections import Section, decouper_sections, trouver_incomplets
+from rag_medicaments.rcp.sections import Section, decouper_sections, trouver_incomplets
 
 # Mini-RCP avec les particularités vues dans les vrais fichiers
 HTML = (

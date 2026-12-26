@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from rag_medicaments.bdpm import (
+from rag_medicaments.medicaments.bdpm import (
     COLONNES_COMPOSITIONS,
     COLONNES_PRESENTATIONS,
     COLONNES_SPECIALITES,

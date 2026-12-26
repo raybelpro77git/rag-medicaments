@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from rag_medicaments.embeddings import vectoriser
+from rag_medicaments.vecteurs.embeddings import vectoriser
 
 
 class FauxModele:

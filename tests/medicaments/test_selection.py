@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from rag_medicaments.selection import (
+from rag_medicaments.medicaments.selection import (
     choisir_medicaments,
     choisir_molecules,
     classer_molecules,

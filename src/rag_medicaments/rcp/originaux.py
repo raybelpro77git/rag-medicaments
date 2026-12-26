@@ -14,7 +14,7 @@ from urllib.request import urlopen
 import pandas as pd
 from bs4 import BeautifulSoup, Tag
 
-from rag_medicaments.rcp import extraire_rcp
+from rag_medicaments.rcp.extraction import extraire_rcp
 
 logger = logging.getLogger(__name__)
 

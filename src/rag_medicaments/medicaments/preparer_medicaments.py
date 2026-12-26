@@ -1,7 +1,7 @@
 """Prépare la liste des médicaments du projet, à partir des fichiers bruts.
 
 Usage, depuis la racine du projet :
-    uv run python -m rag_medicaments.preparer_medicaments
+    uv run python -m rag_medicaments.medicaments.preparer_medicaments
 """
 
 import logging
@@ -9,21 +9,21 @@ from pathlib import Path
 
 import pandas as pd
 
-from rag_medicaments.bdpm import (
+from rag_medicaments.medicaments.bdpm import (
     charger_compositions,
     charger_presentations,
     charger_specialites,
 )
-from rag_medicaments.molecules import identifier_molecules
-from rag_medicaments.open_medic import charger_open_medic
-from rag_medicaments.originaux import charger_rcp
-from rag_medicaments.sections import trouver_incomplets
-from rag_medicaments.selection import (
+from rag_medicaments.medicaments.molecules import identifier_molecules
+from rag_medicaments.medicaments.open_medic import charger_open_medic
+from rag_medicaments.medicaments.selection import (
     choisir_medicaments,
     choisir_molecules,
     classer_molecules,
     relier_boites,
 )
+from rag_medicaments.rcp.originaux import charger_rcp
+from rag_medicaments.rcp.sections import trouver_incomplets
 
 logger = logging.getLogger(__name__)
 

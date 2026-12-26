@@ -5,14 +5,14 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from rag_medicaments.originaux import (
+from rag_medicaments.rcp.originaux import (
     LIENS_EMA,
     charger_rcp,
     convertir_original,
     telecharger_originaux,
 )
-from rag_medicaments.sections import decouper_sections
-from rag_medicaments.texte import convertir_section
+from rag_medicaments.rcp.sections import decouper_sections
+from rag_medicaments.rcp.texte import convertir_section
 
 
 def creer_rcp(url: str | None) -> pd.DataFrame:

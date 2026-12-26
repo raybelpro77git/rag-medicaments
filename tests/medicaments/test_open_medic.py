@@ -5,7 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from rag_medicaments.open_medic import CODE_CIP13_INCONNU, charger_open_medic
+from rag_medicaments.medicaments.open_medic import (
+    CODE_CIP13_INCONNU,
+    charger_open_medic,
+)
 
 LIGNES = (
     "CIP13;l_cip13;nbc;REM;BSE;BOITES\n"
@@ -14,8 +17,7 @@ LIGNES = (
 )
 
 LIGNES_SANS_BOITES = (
-    "CIP13;l_cip13;nbc;REM;BSE\n"
-    "3400935955838;EXEMPLOL 1G CPR 8;10;1.234,56;2.000,00\n"
+    "CIP13;l_cip13;nbc;REM;BSE\n3400935955838;EXEMPLOL 1G CPR 8;10;1.234,56;2.000,00\n"
 )
 
 

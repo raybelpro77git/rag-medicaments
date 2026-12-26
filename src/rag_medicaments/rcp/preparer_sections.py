@@ -1,7 +1,7 @@
 """Enregistre en texte les sections utiles des RCP des médicaments choisis.
 
 Usage, depuis la racine du projet, après preparer_medicaments :
-    uv run python -m rag_medicaments.preparer_sections
+    uv run python -m rag_medicaments.rcp.preparer_sections
 """
 
 import logging
@@ -9,15 +9,15 @@ from pathlib import Path
 
 import pandas as pd
 
-from rag_medicaments.originaux import charger_rcp
-from rag_medicaments.preparer_medicaments import (
+from rag_medicaments.medicaments.preparer_medicaments import (
     DOSSIER_BRUT,
     DOSSIER_ORIGINAUX,
     FICHIER_MEDICAMENTS,
     FICHIER_RCP,
 )
-from rag_medicaments.sections import SECTIONS_REQUISES, decouper_sections
-from rag_medicaments.texte import convertir_section
+from rag_medicaments.rcp.originaux import charger_rcp
+from rag_medicaments.rcp.sections import SECTIONS_REQUISES, decouper_sections
+from rag_medicaments.rcp.texte import convertir_section
 
 logger = logging.getLogger(__name__)
 

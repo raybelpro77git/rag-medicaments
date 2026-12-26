@@ -5,7 +5,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from rag_medicaments.preparer_medicaments import FICHIER_RCP, preparer_medicaments
+from rag_medicaments.medicaments.preparer_medicaments import (
+    FICHIER_RCP,
+    preparer_medicaments,
+)
 
 
 def test_preparer_medicaments_de_bout_en_bout(tmp_path: Path) -> None:

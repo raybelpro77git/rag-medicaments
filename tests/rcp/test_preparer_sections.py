@@ -6,8 +6,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from rag_medicaments.preparer_medicaments import FICHIER_RCP
-from rag_medicaments.preparer_sections import construire_sections, preparer_sections
+from rag_medicaments.medicaments.preparer_medicaments import FICHIER_RCP
+from rag_medicaments.rcp.preparer_sections import construire_sections, preparer_sections
 
 NUMEROS = ("4.2", "4.3", "4.5", "4.6", "4.8")
 HTML = "<h3>4.1. Indications</h3><p>Hors projet</p>" + "".join(

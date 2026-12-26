@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from rag_medicaments.preparer_passages import preparer_passages
+from rag_medicaments.passages.preparer_passages import preparer_passages
 
 
 def test_preparer_passages_ecrit_une_fiche_par_passage(tmp_path: Path) -> None:

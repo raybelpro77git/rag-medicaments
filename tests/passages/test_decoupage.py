@@ -2,7 +2,7 @@
 
 import pytest
 
-from rag_medicaments.passages import Sujet, couper_sujet, decouper_sujets
+from rag_medicaments.passages.decoupage import Sujet, couper_sujet, decouper_sujets
 
 
 def test_decouper_sujets_un_sujet_par_sous_titre() -> None:

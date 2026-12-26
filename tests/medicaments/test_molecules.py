@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from rag_medicaments.molecules import (
+from rag_medicaments.medicaments.molecules import (
     garder_forme_active,
     identifier_molecules,
     normaliser_nom,

@@ -1,7 +1,7 @@
 """Découpe les sections en passages, avec le contexte de chacun.
 
 Usage, depuis la racine du projet, après preparer_sections :
-    uv run python -m rag_medicaments.preparer_passages
+    uv run python -m rag_medicaments.passages.preparer_passages
 """
 
 import logging
@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from rag_medicaments.passages import couper_sujet, decouper_sujets
-from rag_medicaments.preparer_sections import FICHIER_SECTIONS
+from rag_medicaments.passages.decoupage import couper_sujet, decouper_sujets
+from rag_medicaments.rcp.preparer_sections import FICHIER_SECTIONS
 
 logger = logging.getLogger(__name__)
 

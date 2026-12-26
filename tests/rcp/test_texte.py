@@ -1,6 +1,6 @@
 """Tests de la conversion d'une section en texte."""
 
-from rag_medicaments.texte import convertir_section
+from rag_medicaments.rcp.texte import convertir_section
 
 
 def test_sous_titres_et_paragraphes():

@@ -6,7 +6,7 @@ from itertools import pairwise
 
 from bs4 import BeautifulSoup, Tag
 
-from rag_medicaments.tableaux import convertir_tableau, extraire_texte
+from rag_medicaments.rcp.tableaux import convertir_tableau, extraire_texte
 
 # Les sous-titres gardent leur niveau, sous la forme utilisée en Markdown
 SOUS_TITRES = {"h4": "## ", "h5": "### "}

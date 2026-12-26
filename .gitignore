@@ -17,6 +17,9 @@ data/raw/
 data/processed/sections.jsonl
 data/processed/passages.jsonl
 
+# Vecteurs : recréés par preparer_vecteurs
+data/processed/vecteurs.npz
+
 # Secrets (clés d'API)
 .env
 

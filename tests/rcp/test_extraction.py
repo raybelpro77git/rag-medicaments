@@ -6,8 +6,8 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from rag_medicaments import rcp
-from rag_medicaments.rcp import extraire_rcp
+from rag_medicaments.rcp import extraction
+from rag_medicaments.rcp.extraction import extraire_rcp
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def test_extraire_rcp_garde_les_codes_demandes(
 ) -> None:
     """Vérifie le filtre, même quand les RCP sont dans des morceaux différents."""
     # Un RCP par morceau : le premier et le troisième ne sont pas lus ensemble
-    monkeypatch.setattr(rcp, "TAILLE_MORCEAU", 1)
+    monkeypatch.setattr(extraction, "TAILLE_MORCEAU", 1)
 
     resultat = extraire_rcp(export_rcp, ["00000001", "00000003"])
 
