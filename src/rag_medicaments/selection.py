@@ -1,6 +1,7 @@
 """Choix des molécules du projet, d'après les volumes délivrés en France."""
 
 import logging
+import re
 from collections.abc import Collection
 
 import pandas as pd
@@ -29,6 +30,10 @@ VOIE_ORALE = "orale"
 
 # Part des boîtes à partir de laquelle on préfère la voie orale
 PART_ORALE_MINIMALE = 0.10
+
+# Le RCP d'un médicament pour enfants ne donne pas la posologie de l'adulte
+MOTIF_ENFANT = re.compile(r"\b(?:ENFANT|NOURRISSON|P[ÉE]DIATRIQUE)S?\b", re.IGNORECASE)
+MOTIF_ADULTE = re.compile(r"\bADULTES?\b", re.IGNORECASE)
 
 
 def relier_boites(
@@ -116,6 +121,13 @@ def choisir_molecules(classement: pd.DataFrame, nombre: int = 100) -> pd.DataFra
     return choix[~est_exclue & ~est_vaccin].head(nombre).reset_index(drop=True)
 
 
+def _est_reserve_aux_enfants(denomination: str) -> bool:
+    """Dit si le nom d'un médicament le destine aux enfants, mais pas aux adultes."""
+    return bool(
+        MOTIF_ENFANT.search(denomination) and not MOTIF_ADULTE.search(denomination)
+    )
+
+
 def choisir_medicaments(
     boites: pd.DataFrame,
     choix: pd.DataFrame,
@@ -127,6 +139,9 @@ def choisir_medicaments(
     elle représente au moins PART_ORALE_MINIMALE des boîtes de la molécule.
     Sans cette préférence, l'ibuprofène serait représenté par un gel, dont le
     RCP dit peu de choses sur les interactions ou la posologie des comprimés.
+
+    Un médicament réservé aux enfants n'est retenu que si aucun autre ne
+    convient, même s'il est plus délivré.
 
     Args:
         boites: DataFrame renvoyé par relier_boites.
@@ -158,10 +173,16 @@ def choisir_medicaments(
     candidats = medicaments[est_orale | (part_orale < PART_ORALE_MINIMALE)]
     candidats = candidats[~candidats["code_cis"].isin(set(codes_exclus))]
 
-    # À égalité de boîtes, le code CIS départage : le résultat est reproductible
-    retenus = candidats.sort_values(
-        ["nb_boites", "code_cis"], ascending=[False, True]
-    ).drop_duplicates("molecule")
+    # Ordre de choix : pas réservé aux enfants, puis le plus délivré. À égalité,
+    # le code CIS départage : le résultat est reproductible
+    pour_enfants = candidats["denomination"].map(_est_reserve_aux_enfants)
+    retenus = (
+        candidats.assign(pour_enfants=pour_enfants)
+        .sort_values(
+            ["pour_enfants", "nb_boites", "code_cis"], ascending=[True, False, True]
+        )
+        .drop_duplicates("molecule")
+    )
 
     sans_medicament = set(choix["molecule"]) - set(retenus["molecule"])
     if sans_medicament:

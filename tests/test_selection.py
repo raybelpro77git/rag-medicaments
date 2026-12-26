@@ -139,3 +139,27 @@ def test_choisir_medicaments_remplace_un_code_exclu() -> None:
     assert medicaments["code_cis"].tolist() == ["B"]
     with pytest.raises(ValueError, match="EXEMPLOL"):
         choisir_medicaments(boites, choix, codes_exclus={"A", "B"})
+
+
+def test_choisir_medicaments_evite_les_formes_pour_enfants() -> None:
+    """Vérifie qu'une forme pour enfants n'est retenue qu'en dernier recours."""
+    boites = pd.DataFrame(
+        [
+            # EXEMPLOL : la forme pour enfants est première, mais une autre existe
+            ("EXEMPLOL", "A", "EXEMPLOL 30 mg ENFANTS, poudre", 50),
+            ("EXEMPLOL", "B", "EXEMPLOL 175 mg, comprimé", 40),
+            # FICTIVINE : le nom cite aussi les adultes, rien à éviter
+            ("FICTIVINE", "C", "FICTIVINE ENFANTS ET ADULTES, sirop", 50),
+            ("FICTIVINE", "D", "FICTIVINE 80 mg, comprimé", 40),
+            # INVENTINE : il n'existe rien d'autre
+            ("INVENTINE", "E", "INVENTINE NOURRISSONS, sirop", 50),
+        ],
+        columns=["molecule", "code_cis", "denomination", "nb_boites"],
+    ).assign(voies_administration="orale")
+    choix = pd.DataFrame(
+        {"rang": [1, 2, 3], "molecule": ["EXEMPLOL", "FICTIVINE", "INVENTINE"]}
+    )
+
+    medicaments = choisir_medicaments(boites, choix)
+
+    assert medicaments["code_cis"].tolist() == ["B", "C", "E"]
