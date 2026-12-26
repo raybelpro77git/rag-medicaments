@@ -9,12 +9,13 @@ from pathlib import Path
 
 import pandas as pd
 
+from rag_medicaments.originaux import charger_rcp
 from rag_medicaments.preparer_medicaments import (
     DOSSIER_BRUT,
+    DOSSIER_ORIGINAUX,
     FICHIER_MEDICAMENTS,
     FICHIER_RCP,
 )
-from rag_medicaments.rcp import extraire_rcp
 from rag_medicaments.sections import SECTIONS_REQUISES, decouper_sections
 from rag_medicaments.texte import convertir_section
 
@@ -31,7 +32,7 @@ def construire_sections(medicaments: pd.DataFrame, rcp: pd.DataFrame) -> pd.Data
 
     Args:
         medicaments: Liste enregistrée par preparer_medicaments.
-        rcp: DataFrame renvoyé par extraire_rcp.
+        rcp: DataFrame renvoyé par charger_rcp.
 
     Returns:
         Un DataFrame avec les colonnes : id, code_cis, molecule, denomination,
@@ -76,13 +77,13 @@ def construire_sections(medicaments: pd.DataFrame, rcp: pd.DataFrame) -> pd.Data
 
 
 def preparer_sections(
-    chemin_medicaments: Path, chemin_rcp: Path, sortie: Path
+    chemin_medicaments: Path, dossier_brut: Path, sortie: Path
 ) -> pd.DataFrame:
     """Lit la liste des médicaments et enregistre leurs sections en texte.
 
     Args:
         chemin_medicaments: Fichier CSV écrit par preparer_medicaments.
-        chemin_rcp: Chemin vers l'export des RCP.
+        dossier_brut: Dossier contenant l'export des RCP et les RCP d'origine.
         sortie: Fichier JSONL à écrire, avec une section par ligne.
 
     Returns:
@@ -90,7 +91,11 @@ def preparer_sections(
     """
     # dtype=str : garde les zéros au début des codes CIS
     medicaments = pd.read_csv(chemin_medicaments, dtype=str)
-    rcp = extraire_rcp(chemin_rcp, medicaments["code_cis"])
+    rcp = charger_rcp(
+        dossier_brut / FICHIER_RCP,
+        medicaments["code_cis"],
+        dossier_brut / DOSSIER_ORIGINAUX,
+    )
     sections = construire_sections(medicaments, rcp)
 
     # force_ascii=False : écrit « é » et non « \u00e9 »
@@ -106,4 +111,4 @@ def preparer_sections(
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s - %(message)s")
-    preparer_sections(FICHIER_MEDICAMENTS, DOSSIER_BRUT / FICHIER_RCP, FICHIER_SECTIONS)
+    preparer_sections(FICHIER_MEDICAMENTS, DOSSIER_BRUT, FICHIER_SECTIONS)

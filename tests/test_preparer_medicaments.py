@@ -11,8 +11,9 @@ from rag_medicaments.preparer_medicaments import FICHIER_RCP, preparer_medicamen
 def test_preparer_medicaments_de_bout_en_bout(tmp_path: Path) -> None:
     """Vérifie la liste obtenue à partir de cinq mini-fichiers bruts.
 
-    La molécule EXEMPLOL a deux médicaments. Le premier est le plus délivré,
-    mais son RCP est incomplet : le second doit prendre sa place.
+    La molécule EXEMPLOL a deux médicaments, tous deux incomplets dans
+    l'export. Le premier est le plus délivré mais n'a pas de lien vers son RCP
+    d'origine. Le second en a un, et il est complet : il doit être choisi.
     """
     (tmp_path / "NB_2025_cip13.CSV.gz").write_bytes(
         gzip.compress(
@@ -49,16 +50,23 @@ def test_preparer_medicaments_de_bout_en_bout(tmp_path: Path) -> None:
         ),
         encoding="cp1252",
     )
-    complet = "".join(
-        f"<h3>{numero}. Titre</h3><p>Texte</p>"
-        for numero in ("4.2", "4.3", "4.5", "4.6", "4.8")
+    incomplet = "<h3>4.2. Titre</h3><p>Texte</p>"
+    original = tmp_path / "original.html"
+    original.write_text(
+        '<html><body><a name="RcpTitre"></a>'
+        + "".join(
+            f'<p class="AmmAnnexeTitre2">{numero}. Titre</p><p>Texte</p>'
+            for numero in ("4.2", "4.3", "4.5", "4.6", "4.8")
+        )
+        + "</body></html>",
+        encoding="utf-8",
     )
     pd.DataFrame(
         {
             "cis": ["00000001", "00000002"],
-            "rcp_html": ["<h3>4.2. Titre</h3><p>Texte</p>", complet],
+            "rcp_html": [incomplet, incomplet],
             "rcp_date_notif": ["2026-01-01", "2026-01-01"],
-            "rcp_catalog_url": ["https://exemple.fr/1", "https://exemple.fr/2"],
+            "rcp_catalog_url": [None, original.as_uri()],
         }
     ).to_csv(tmp_path / FICHIER_RCP, index=False)
     sortie = tmp_path / "processed" / "medicaments.csv"

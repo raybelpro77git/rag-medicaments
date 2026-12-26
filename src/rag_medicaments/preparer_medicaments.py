@@ -16,7 +16,7 @@ from rag_medicaments.bdpm import (
 )
 from rag_medicaments.molecules import identifier_molecules
 from rag_medicaments.open_medic import charger_open_medic
-from rag_medicaments.rcp import extraire_rcp
+from rag_medicaments.originaux import charger_rcp
 from rag_medicaments.sections import trouver_incomplets
 from rag_medicaments.selection import (
     choisir_medicaments,
@@ -29,11 +29,12 @@ logger = logging.getLogger(__name__)
 
 DOSSIER_BRUT = Path("data/raw")
 FICHIER_RCP = "rcps-20261208t103550z-aeae274b3758.csv.gz"
+DOSSIER_ORIGINAUX = "rcp_originaux"  # créé dans le dossier des données brutes
 FICHIER_MEDICAMENTS = Path("data/processed/medicaments.csv")
 
 
 def choisir_avec_rcp_complet(
-    boites: pd.DataFrame, choix: pd.DataFrame, chemin_rcp: Path
+    boites: pd.DataFrame, choix: pd.DataFrame, dossier_brut: Path
 ) -> pd.DataFrame:
     """Choisit un médicament par molécule, en écartant les RCP incomplets.
 
@@ -44,7 +45,8 @@ def choisir_avec_rcp_complet(
     Args:
         boites: DataFrame renvoyé par relier_boites.
         choix: DataFrame renvoyé par choisir_molecules.
-        chemin_rcp: Chemin vers l'export des RCP.
+        dossier_brut: Dossier contenant l'export des RCP, où les RCP d'origine
+            sont aussi enregistrés.
 
     Returns:
         Le DataFrame de choisir_medicaments, où chaque RCP est complet.
@@ -53,7 +55,9 @@ def choisir_avec_rcp_complet(
     while True:
         medicaments = choisir_medicaments(boites, choix, exclus)
         codes = set(medicaments["code_cis"])
-        rcp = extraire_rcp(chemin_rcp, codes)
+        rcp = charger_rcp(
+            dossier_brut / FICHIER_RCP, codes, dossier_brut / DOSSIER_ORIGINAUX
+        )
 
         absents = codes - set(rcp["code_cis"])
         a_remplacer = absents | trouver_incomplets(rcp)
@@ -88,7 +92,7 @@ def preparer_medicaments(dossier_brut: Path, sortie: Path) -> pd.DataFrame:
 
     # 2. Choisir les molécules, puis un médicament au RCP complet pour chacune
     choix = choisir_molecules(classer_molecules(boites))
-    medicaments = choisir_avec_rcp_complet(boites, choix, dossier_brut / FICHIER_RCP)
+    medicaments = choisir_avec_rcp_complet(boites, choix, dossier_brut)
 
     # 3. Enregistrer
     sortie.parent.mkdir(parents=True, exist_ok=True)

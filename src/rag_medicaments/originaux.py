@@ -7,11 +7,14 @@ contre-indications. Les fichiers d'origine, eux, sont complets.
 import logging
 import re
 import time
+from collections.abc import Collection
 from pathlib import Path
 from urllib.request import urlopen
 
 import pandas as pd
 from bs4 import BeautifulSoup, Tag
+
+from rag_medicaments.rcp import extraire_rcp
 
 logger = logging.getLogger(__name__)
 
@@ -166,3 +169,31 @@ def convertir_original(html: str) -> str:
         listes[-1][1].append(element.extract())
 
     return str(sortie)
+
+
+def charger_rcp(
+    chemin_export: Path, codes_cis: Collection[str], dossier_originaux: Path
+) -> pd.DataFrame:
+    """Charge les RCP demandés, avec le texte d'origine quand il existe.
+
+    L'export donne la date et le lien de chaque RCP. Son texte n'est gardé que
+    pour les médicaments sans lien, puisqu'il peut être incomplet.
+
+    Args:
+        chemin_export: Chemin vers l'export des RCP.
+        codes_cis: Codes CIS des médicaments à charger.
+        dossier_originaux: Dossier des RCP d'origine, complété si besoin.
+
+    Returns:
+        Le DataFrame d'extraire_rcp, avec le HTML d'origine converti.
+    """
+    rcp = extraire_rcp(chemin_export, codes_cis)
+    chemins = telecharger_originaux(rcp, dossier_originaux)
+
+    originaux = {
+        code: convertir_original(chemin.read_text(encoding="utf-8"))
+        for code, chemin in chemins.items()
+    }
+    # map donne une valeur vide sans original : fillna remet le HTML de l'export
+    rcp["html"] = rcp["code_cis"].map(originaux).fillna(rcp["html"])
+    return rcp

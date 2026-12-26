@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from rag_medicaments.preparer_medicaments import FICHIER_RCP
 from rag_medicaments.preparer_sections import construire_sections, preparer_sections
 
 NUMEROS = ("4.2", "4.3", "4.5", "4.6", "4.8")
@@ -22,7 +23,6 @@ def test_preparer_sections_ecrit_une_section_par_ligne(tmp_path: Path) -> None:
         'code_cis,molecule,denomination\n00000001,EXEMPLOL,"EXEMPLOL 5 mg, comprimé"\n',
         encoding="utf-8",
     )
-    export = tmp_path / "rcp.csv"
     pd.DataFrame(
         {
             "cis": ["00000001"],
@@ -30,10 +30,10 @@ def test_preparer_sections_ecrit_une_section_par_ligne(tmp_path: Path) -> None:
             "rcp_date_notif": ["2026-01-15"],
             "rcp_catalog_url": [None],
         }
-    ).to_csv(export, index=False)
+    ).to_csv(tmp_path / FICHIER_RCP, index=False)
     sortie = tmp_path / "processed" / "sections.jsonl"
 
-    preparer_sections(medicaments, export, sortie)
+    preparer_sections(medicaments, tmp_path, sortie)
 
     lignes = [json.loads(x) for x in sortie.read_text(encoding="utf-8").splitlines()]
     assert [ligne["numero"] for ligne in lignes] == list(NUMEROS)  # sans la 4.1
