@@ -2,7 +2,7 @@
 
 import pytest
 
-from rag_medicaments.passages import Sujet, decouper_sujets
+from rag_medicaments.passages import Sujet, couper_sujet, decouper_sujets
 
 
 def test_decouper_sujets_un_sujet_par_sous_titre() -> None:
@@ -69,3 +69,57 @@ def test_decouper_sujets_ne_melange_pas_les_degres_de_gravite() -> None:
         ["Associations contre-indiquées", "Colchicine"],
         ["Associations à prendre en compte", "Lithium"],
     ]
+
+
+def test_couper_sujet_laisse_un_sujet_court_entier() -> None:
+    """Vérifie qu'un sujet assez court n'est pas modifié."""
+    sujet = Sujet(["Allaitement"], ["À éviter.", "Pas de données."])
+
+    assert couper_sujet(sujet, taille_max=5) == [sujet]
+
+
+def test_couper_sujet_coupe_entre_deux_blocs() -> None:
+    """Vérifie la coupe entre paragraphes, avec les titres gardés."""
+    sujet = Sujet(["Posologie"], ["un deux trois", "quatre cinq", "six sept huit"])
+
+    assert couper_sujet(sujet, taille_max=5) == [
+        Sujet(["Posologie"], ["un deux trois", "quatre cinq"]),
+        Sujet(["Posologie"], ["six sept huit"]),
+    ]
+
+
+@pytest.mark.parametrize(
+    "annonce", ["Contre-indiqué en cas de :", "Interdit dans les cas suivants."]
+)
+def test_couper_sujet_repete_l_annonce_d_une_liste(annonce: str) -> None:
+    """Vérifie qu'une liste coupée garde la phrase qui lui donne son sens."""
+    sujet = Sujet([], [annonce, "- asthme sévère\n- ulcère actif"])
+
+    assert [morceau.blocs for morceau in couper_sujet(sujet, taille_max=5)] == [
+        [annonce, "- asthme sévère"],
+        [annonce, "- ulcère actif"],
+    ]
+
+
+@pytest.mark.parametrize(
+    ("bloc", "attendu"),
+    [
+        (
+            "Affections cardiaques\nRare | Tachycardie\nRare | Palpitations",
+            [
+                "Affections cardiaques\nRare | Tachycardie",
+                "Affections cardiaques\nRare | Palpitations",
+            ],
+        ),
+        (
+            "- Reflux :\n  - adulte 20 mg\n  - enfant 10 mg",
+            ["- Reflux :\n  - adulte 20 mg", "- Reflux :\n  - enfant 10 mg"],
+        ),
+    ],
+    ids=["tableau", "liste imbriquée"],
+)
+def test_couper_sujet_repete_le_titre_des_lignes(bloc: str, attendu: list[str]) -> None:
+    """Vérifie que les lignes coupées gardent la ligne dont elles dépendent."""
+    morceaux = couper_sujet(Sujet([], [bloc]), taille_max=7)
+
+    assert [morceau.blocs for morceau in morceaux] == [[texte] for texte in attendu]

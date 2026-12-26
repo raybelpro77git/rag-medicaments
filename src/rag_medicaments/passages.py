@@ -23,6 +23,15 @@ MOTIF_GRAVITE = re.compile(
 # Exceptions : « Rare (≥ 1/10 000) » ou « Fréquence indéterminée : colite »
 MOTIF_FREQUENCE = re.compile(r"(?:(?:très|peu) )?(?:fréquen|rare)", re.IGNORECASE)
 
+# Taille maximale d'un passage, en mots (environ 600 tokens) : une valeur de
+# départ, à régler en mesurant la qualité de la recherche
+TAILLE_MAX = 300
+
+# Une phrase qui annonce la suite est répétée devant chaque morceau du bloc
+# qu'elle annonce, sauf si elle est trop longue
+MOTIF_ANNONCE = re.compile(r":$|ci-dessous|ci-après|\bsuivante?s?\b", re.IGNORECASE)
+TAILLE_MAX_ANNONCE = 50
+
 
 @dataclass
 class Sujet:
@@ -104,4 +113,95 @@ def decouper_sujets(texte: str) -> list[Sujet]:
         en_attente = True
 
     fermer_titre_vide()
+    return sujets
+
+
+def _compter_mots(texte: str) -> int:
+    """Compte les mots d'un texte."""
+    return len(texte.split())
+
+
+def _est_annonce(bloc: str) -> bool:
+    """Dit si un paragraphe, ou la dernière ligne d'une liste, annonce la suite."""
+    return " | " not in bloc and bool(MOTIF_ANNONCE.search(bloc.split("\n")[-1]))
+
+
+def _trouver_rappel(lignes: list[str], i: int) -> list[str]:
+    """Trouve les lignes à répéter si l'on coupe un bloc juste avant la ligne i.
+
+    Dans un tableau, c'est le dernier titre intermédiaire (« Affections
+    cardiaques »). Dans une liste, ce sont les éléments dont la ligne dépend.
+    """
+    if any(" | " in ligne for ligne in lignes):
+        titres = [ligne for ligne in lignes[:i] if " | " not in ligne]
+        return titres[-1:] if " | " in lignes[i] else []
+
+    def decalage(ligne: str) -> int:
+        return len(ligne) - len(ligne.lstrip())
+
+    rappel: list[str] = []
+    niveau = decalage(lignes[i])
+    for ligne in reversed(lignes[:i]):
+        if decalage(ligne) < niveau:
+            rappel.insert(0, ligne)
+            niveau = decalage(ligne)
+    return rappel
+
+
+def _couper_bloc(bloc: str, taille_max: int) -> list[str]:
+    """Coupe une liste ou un tableau trop long, toujours entre deux lignes."""
+    lignes = bloc.split("\n")
+    morceaux: list[list[str]] = [[]]
+    taille = 0
+    for i, ligne in enumerate(lignes):
+        if morceaux[-1] and taille + _compter_mots(ligne) > taille_max:
+            morceaux.append(_trouver_rappel(lignes, i))
+            taille = sum(map(_compter_mots, morceaux[-1]))
+        morceaux[-1].append(ligne)
+        taille += _compter_mots(ligne)
+    return ["\n".join(morceau) for morceau in morceaux]
+
+
+def couper_sujet(sujet: Sujet, taille_max: int = TAILLE_MAX) -> list[Sujet]:
+    """Coupe un sujet trop long en plusieurs, avec les mêmes titres.
+
+    On coupe entre deux blocs. Un bloc plus long que la taille maximale est
+    coupé entre deux lignes. Une phrase qui annonce la suite (« contre-indiqué
+    dans les cas suivants : ») n'est jamais séparée du bloc qu'elle annonce.
+
+    Args:
+        sujet: Sujet renvoyé par decouper_sujets.
+        taille_max: Nombre de mots visé au maximum. Il peut être un peu dépassé
+            par une phrase d'annonce ou par une très longue ligne.
+
+    Returns:
+        Le sujet seul s'il est assez court, sinon ses morceaux dans l'ordre.
+    """
+    if sum(map(_compter_mots, sujet.blocs)) <= taille_max:
+        return [sujet]
+
+    # 1. Former des groupes de blocs inséparables
+    groupes: list[list[str]] = []
+    annonces: list[str] = []
+    for bloc in sujet.blocs:
+        if _est_annonce(bloc) and _compter_mots(bloc) <= taille_max:
+            annonces.append(bloc)
+            continue
+        for i, morceau in enumerate(_couper_bloc(bloc, taille_max)):
+            courtes = [a for a in annonces if _compter_mots(a) <= TAILLE_MAX_ANNONCE]
+            groupes.append([*(annonces if i == 0 else courtes), morceau])
+        annonces = []
+    if annonces:  # annonce en fin de sujet : il n'y a rien après elle
+        groupes.append(annonces)
+
+    # 2. Remplir chaque morceau avec le plus de groupes possible
+    sujets: list[Sujet] = []
+    taille = 0
+    for groupe in groupes:
+        taille_groupe = sum(map(_compter_mots, groupe))
+        if not sujets or taille + taille_groupe > taille_max:
+            sujets.append(Sujet(sujet.titres))
+            taille = 0
+        sujets[-1].blocs.extend(groupe)
+        taille += taille_groupe
     return sujets
