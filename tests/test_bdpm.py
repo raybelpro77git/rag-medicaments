@@ -6,7 +6,14 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from rag_medicaments.bdpm import COLONNES_SPECIALITES, charger_specialites
+from rag_medicaments.bdpm import (
+    COLONNES_COMPOSITIONS,
+    COLONNES_PRESENTATIONS,
+    COLONNES_SPECIALITES,
+    charger_compositions,
+    charger_presentations,
+    charger_specialites,
+)
 
 # Deux lignes au format BDPM : 12 colonnes séparées par des tabulations
 LIGNES = (
@@ -50,3 +57,44 @@ def test_charger_specialites_nettoie_et_garde_les_zeros(
     assert df.loc[0, "titulaires"] == "LABO TEST"
     assert df.loc[0, "code_cis"] == "00000001"
     assert pd.isna(df.loc[0, "statut_bdm"])
+
+
+def test_charger_presentations_relie_les_boites_au_medicament(tmp_path: Path) -> None:
+    """Vérifie que deux boîtes d'un même médicament gardent leurs deux codes."""
+    # Deux boîtes (CIP13 différents) du même médicament (même code CIS)
+    fichier = tmp_path / "CIS_CIP_bdpm.txt"
+    fichier.write_text(
+        "00000001\t0000011\tplaquette de 30 comprimés\tPrésentation active\t"
+        "Déclaration de commercialisation\t01/01/2020\t3400900000011\toui\t65%\t"
+        "2,00\t3,02\t1,02\t\n"
+        "00000001\t0000012\tplaquette de 90 comprimés\tPrésentation active\t"
+        "Déclaration de commercialisation\t01/01/2020\t3400900000012\toui\t65%\t"
+        "5,00\t7,76\t2,76\t\n",
+        encoding="utf-8",
+    )
+
+    df = charger_presentations(fichier)
+
+    assert list(df.columns) == COLONNES_PRESENTATIONS
+    assert df["code_cis"].tolist() == ["00000001", "00000001"]
+    assert df["cip13"].tolist() == ["3400900000011", "3400900000012"]
+
+
+def test_charger_compositions_garde_le_sel_et_la_molecule(tmp_path: Path) -> None:
+    """Vérifie que les formes SA et FT d'une molécule restent reliées."""
+    # Une molécule décrite deux fois : son sel (SA) et sa partie active (FT).
+    # Le nom du sel se termine par un espace, comme dans le vrai fichier.
+    fichier = tmp_path / "CIS_COMPO_bdpm.txt"
+    fichier.write_text(
+        "00000001\tcomprimé\t00011\tBÉSILATE D'EXEMPLOL \t6,94 mg\t"
+        "un comprimé\tSA\t1\n"
+        "00000001\tcomprimé\t00012\tEXEMPLOL\t5 mg\tun comprimé\tFT\t1\n",
+        encoding="cp1252",
+    )
+
+    df = charger_compositions(fichier)
+
+    assert list(df.columns) == COLONNES_COMPOSITIONS
+    assert df["substance"].tolist() == ["BÉSILATE D'EXEMPLOL", "EXEMPLOL"]
+    assert df["nature_composant"].tolist() == ["SA", "FT"]
+    assert df["numero_liaison"].nunique() == 1
