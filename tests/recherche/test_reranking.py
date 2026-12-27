@@ -1,9 +1,11 @@
 """Tests du reclassement des passages."""
 
 import numpy as np
+import pytest
 from qdrant_client import models
 
-from rag_medicaments.recherche.reranking import reclasser_passages
+from rag_medicaments.recherche import reranking
+from rag_medicaments.recherche.reranking import reclasser_passages, trouver_passages
 
 
 class FauxReranker:
@@ -70,3 +72,24 @@ def test_reclasser_passages_remplace_le_score_sans_toucher_aux_passages_recus():
 
     assert resultats[0].score == 0.9
     assert passage.score == 0.5
+
+
+def test_trouver_passages_trie_20_candidats_et_en_garde_5(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Le bon passage est sauvé même si harrier l'avait mis en dernier."""
+
+    def fausse_recherche(client, modele, question, limite):
+        return [creer_passage(f"passage {n}", n) for n in range(limite)]
+
+    monkeypatch.setattr(reranking, "chercher_passages", fausse_recherche)
+
+    resultats = trouver_passages(None, None, FauxReranker(), "Quelle dose ?")
+
+    assert [r.payload["id"] for r in resultats] == [
+        "passage 19",
+        "passage 18",
+        "passage 17",
+        "passage 16",
+        "passage 15",
+    ]

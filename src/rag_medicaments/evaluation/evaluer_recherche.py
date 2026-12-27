@@ -10,10 +10,10 @@ from contextlib import closing
 from pathlib import Path
 
 from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import CrossEncoder, SentenceTransformer
 
 from rag_medicaments.evaluation.mesures import calculer_scores, trouver_rang
-from rag_medicaments.recherche.semantique import chercher_passages
+from rag_medicaments.recherche.reranking import charger_reranker, trouver_passages
 from rag_medicaments.vecteurs.embeddings import charger_modele
 from rag_medicaments.vecteurs.preparer_index import DOSSIER_QDRANT
 
@@ -36,7 +36,10 @@ def lire_questions(chemin: Path) -> list[dict]:
 
 
 def evaluer_recherche(
-    client: QdrantClient, modele: SentenceTransformer, questions: list[dict]
+    client: QdrantClient,
+    modele: SentenceTransformer,
+    reranker: CrossEncoder,
+    questions: list[dict],
 ) -> list[dict]:
     """Cherche le rang du premier bon passage pour chaque question.
 
@@ -46,6 +49,7 @@ def evaluer_recherche(
     Args:
         client: Connexion à Qdrant, avec la collection déjà remplie.
         modele: Modèle renvoyé par charger_modele.
+        reranker: Modèle renvoyé par charger_reranker.
         questions: Questions du jeu d'évaluation. Chacune a un « id », un
             « type », une « question » et ses réponses « attendus ».
 
@@ -62,7 +66,7 @@ def evaluer_recherche(
             continue
 
         texte = question["question"]
-        passages = chercher_passages(client, modele, question=texte)
+        passages = trouver_passages(client, modele, reranker, question=texte)
         rang = trouver_rang(passages, attendus)
 
         resultats.append(
@@ -114,8 +118,9 @@ def main(chemin_questions: Path, dossier_qdrant: Path) -> None:
     questions = lire_questions(chemin_questions)
 
     modele = charger_modele()
+    reranker = charger_reranker()
     with closing(QdrantClient(path=str(dossier_qdrant))) as client:
-        resultats = evaluer_recherche(client, modele, questions)
+        resultats = evaluer_recherche(client, modele, reranker, questions)
     afficher_bilan(resultats)
 
 

@@ -1,4 +1,4 @@
-"""Tests du RAG complet, sans harrier ni Ollama."""
+"""Tests du RAG complet, sans harrier, ni bge, ni Ollama."""
 
 import numpy as np
 import pandas as pd
@@ -17,13 +17,21 @@ QUESTION = "Et le foie ?"
 
 
 class FauxModele:
-    """Remplace harrier : la question ressemble surtout au deuxième passage."""
+    """Remplace harrier : la question ressemble surtout au premier passage."""
 
     def encode(self, texte: str, prompt_name: str | None = None) -> np.ndarray:
         """Renvoie toujours le même vecteur."""
         vecteur = np.zeros(TAILLE_VECTEUR, dtype=np.float32)
-        vecteur[:2] = [0.6, 0.8]
+        vecteur[:2] = [0.8, 0.6]
         return vecteur
+
+
+class FauxReranker:
+    """Remplace bge : inverse l'ordre de harrier, pour voir s'il est utilisé."""
+
+    def predict(self, paires: list[tuple[str, str]], **options) -> np.ndarray:
+        """Donne le meilleur score au dernier passage."""
+        return np.arange(len(paires))
 
 
 class FauxOllama:
@@ -51,8 +59,10 @@ def client_qdrant() -> QdrantClient:
 
 
 def test_repondre_renvoie_le_texte_et_les_passages(client_qdrant: QdrantClient):
-    """Les passages accompagnent la réponse, le plus proche en premier."""
-    reponse = repondre(client_qdrant, FauxModele(), FauxOllama(), QUESTION)
+    """Les passages accompagnent la réponse, dans l'ordre du reranker."""
+    reponse = repondre(
+        client_qdrant, FauxModele(), FauxReranker(), FauxOllama(), QUESTION
+    )
 
     assert isinstance(reponse, Reponse)
     assert reponse.texte == "Non [1]."
@@ -68,7 +78,7 @@ def test_repondre_donne_au_llm_la_question_et_les_passages_trouves(
     """Le LLM lit bien ce que la recherche a trouvé."""
     ollama = FauxOllama()
 
-    repondre(client_qdrant, FauxModele(), ollama, QUESTION)
+    repondre(client_qdrant, FauxModele(), FauxReranker(), ollama, QUESTION)
 
     assert "[1] DOLIPRANE > 4.3\nInsuffisance hépatique sévère." in ollama.prompt
     assert ollama.prompt.endswith("Question : Et le foie ?")

@@ -1,4 +1,4 @@
-"""Tests de la collecte des réponses, sans harrier ni Ollama."""
+"""Tests de la collecte des réponses, sans harrier, ni bge, ni Ollama."""
 
 import numpy as np
 import pandas as pd
@@ -28,13 +28,21 @@ PIEGE = {
 
 
 class FauxModele:
-    """Remplace harrier : tout ressemble surtout au deuxième passage."""
+    """Remplace harrier : tout ressemble surtout au premier passage."""
 
     def encode(self, texte: str, prompt_name: str | None = None) -> np.ndarray:
         """Renvoie toujours le même vecteur."""
         vecteur = np.zeros(TAILLE_VECTEUR, dtype=np.float32)
-        vecteur[:2] = [0.6, 0.8]
+        vecteur[:2] = [0.8, 0.6]
         return vecteur
+
+
+class FauxReranker:
+    """Remplace bge : inverse l'ordre de harrier, pour voir s'il est utilisé."""
+
+    def predict(self, paires: list[tuple[str, str]], **options) -> np.ndarray:
+        """Donne le meilleur score au dernier passage."""
+        return np.arange(len(paires))
 
 
 class FauxOllama:
@@ -65,7 +73,9 @@ def client_qdrant() -> QdrantClient:
 
 def test_collecter_reponses_garde_de_quoi_juger(client_qdrant: QdrantClient):
     """Une fiche par question, avec la réponse, les passages et le rang."""
-    fiches = collecter_reponses(client_qdrant, FauxModele(), FauxOllama(), [NORMALE])
+    fiches = collecter_reponses(
+        client_qdrant, FauxModele(), FauxReranker(), FauxOllama(), [NORMALE]
+    )
 
     assert fiches == [
         {
@@ -80,7 +90,7 @@ def test_collecter_reponses_garde_de_quoi_juger(client_qdrant: QdrantClient):
 def test_collecter_reponses_pose_aussi_les_pieges(client_qdrant: QdrantClient):
     """Un piège a une réponse, mais pas de rang."""
     fiches = collecter_reponses(
-        client_qdrant, FauxModele(), FauxOllama(), [NORMALE, PIEGE]
+        client_qdrant, FauxModele(), FauxReranker(), FauxOllama(), [NORMALE, PIEGE]
     )
 
     assert [fiche["id"] for fiche in fiches] == ["q001", "q002"]

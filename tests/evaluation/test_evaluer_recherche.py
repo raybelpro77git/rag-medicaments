@@ -44,14 +44,22 @@ PIEGE = {
 
 
 class FauxModele:
-    """Remplace harrier : chaque question connue a sa propre direction."""
+    """Remplace harrier : tout ressemble surtout au deuxième passage."""
 
     def encode(self, texte: str, prompt_name: str | None = None) -> np.ndarray:
-        """Renvoie un vecteur proche du premier ou du deuxième passage."""
+        """Renvoie toujours le même vecteur."""
         vecteur = np.zeros(TAILLE_VECTEUR, dtype=np.float32)
-        # « foie » reste plus proche du passage sur la dose : son rang est 2
-        vecteur[:2] = {"dose": [1, 0], "foie": [0.8, 0.6]}[texte]
+        # Le faux reranker inverse ensuite cet ordre : la dose passe devant
+        vecteur[:2] = [0.6, 0.8]
         return vecteur
+
+
+class FauxReranker:
+    """Remplace bge : inverse l'ordre de harrier, pour voir s'il est utilisé."""
+
+    def predict(self, paires: list[tuple[str, str]], **options) -> np.ndarray:
+        """Donne le meilleur score au dernier passage."""
+        return np.arange(len(paires))
 
 
 @pytest.fixture
@@ -72,7 +80,9 @@ def client() -> QdrantClient:
 
 def test_evaluer_recherche_donne_le_rang_de_chaque_question(client: QdrantClient):
     """Une fiche par question, dans le même ordre, avec None si elle est ratée."""
-    resultats = evaluer_recherche(client, FauxModele(), [DOSE, FOIE, RATEE])
+    resultats = evaluer_recherche(
+        client, FauxModele(), FauxReranker(), [DOSE, FOIE, RATEE]
+    )
 
     assert resultats == [
         {"id": "q001", "type": "posologie", "question": "dose", "rang": 1},
@@ -83,7 +93,7 @@ def test_evaluer_recherche_donne_le_rang_de_chaque_question(client: QdrantClient
 
 def test_evaluer_recherche_ignore_les_pieges(client: QdrantClient):
     """Une question sans réponse attendue n'a pas de rang."""
-    resultats = evaluer_recherche(client, FauxModele(), [PIEGE, DOSE])
+    resultats = evaluer_recherche(client, FauxModele(), FauxReranker(), [PIEGE, DOSE])
 
     assert [resultat["id"] for resultat in resultats] == ["q001"]
 

@@ -12,7 +12,7 @@ def trouver_rang(
     attendu, dans son contexte ou dans son texte.
 
     Args:
-        resultats: Passages renvoyés par chercher_passages, du plus proche au
+        resultats: Passages renvoyés par trouver_passages, du plus proche au
             moins proche.
         attendus: Réponses acceptées pour la question. Chacune a un
             « id_section » et un « extrait ». Une seule suffit.

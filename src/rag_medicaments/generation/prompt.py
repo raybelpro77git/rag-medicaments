@@ -19,7 +19,7 @@ def construire_prompt(question: str, passages: list[models.ScoredPoint]) -> str:
 
     Args:
         question: Question posée par l'utilisateur.
-        passages: Passages renvoyés par chercher_passages, dans le même ordre.
+        passages: Passages renvoyés par trouver_passages, dans le même ordre.
 
     Returns:
         Le texte complet, par exemple :
