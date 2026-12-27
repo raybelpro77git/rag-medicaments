@@ -22,6 +22,19 @@ logger = logging.getLogger(__name__)
 FICHIER_QUESTIONS = Path("data/evaluation/questions.jsonl")
 
 
+def lire_questions(chemin: Path) -> list[dict]:
+    """Lit le jeu d'évaluation, une question par ligne.
+
+    Args:
+        chemin: Fichier JSONL du jeu d'évaluation.
+
+    Returns:
+        Les questions, dans l'ordre du fichier.
+    """
+    lignes = chemin.read_text(encoding="utf-8").splitlines()
+    return [json.loads(ligne) for ligne in lignes]
+
+
 def evaluer_recherche(
     client: QdrantClient, modele: SentenceTransformer, questions: list[dict]
 ) -> list[dict]:
@@ -98,8 +111,7 @@ def main(chemin_questions: Path, dossier_qdrant: Path) -> None:
         chemin_questions: Fichier JSONL du jeu d'évaluation.
         dossier_qdrant: Dossier rempli par preparer_index.
     """
-    lignes = chemin_questions.read_text(encoding="utf-8").splitlines()
-    questions = [json.loads(ligne) for ligne in lignes]
+    questions = lire_questions(chemin_questions)
 
     modele = charger_modele()
     with closing(QdrantClient(path=str(dossier_qdrant))) as client:

@@ -1,0 +1,50 @@
+{"id": "q001", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
+{"id": "q002", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
+{"id": "q003", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
+{"id": "q004", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
+{"id": "q005", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
+{"id": "q006", "verdict": "refus", "hors_passages": false, "juges": ["humain", "claude"], "note": "Dit que l'information manque, alors qu'elle est dans le passage 1."}
+{"id": "q007", "verdict": "fausse", "hors_passages": false, "juges": ["humain", "claude"], "note": "Place 5 mL/min entre 10 et 50 : 6 heures au lieu de 8."}
+{"id": "q008", "verdict": "incomplete", "hors_passages": false, "juges": ["humain", "claude"], "note": "Bon nombre de prises, mais attribué à la dose standard, qui en demande trois."}
+{"id": "q009", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
+{"id": "q010", "verdict": "fausse", "hors_passages": true, "juges": ["humain", "claude"], "note": "Mélange 45 et 30, et relie une créatininémie à un DFG de 45 sans source."}
+{"id": "q011", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
+{"id": "q012", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
+{"id": "q013", "verdict": "fausse", "hors_passages": false, "juges": ["humain", "claude"], "note": "Ne dit pas que c'est contre-indiqué. Bon passage non trouvé par la recherche."}
+{"id": "q014", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
+{"id": "q015", "verdict": "fausse", "hors_passages": false, "juges": ["humain", "claude"], "note": "Conseille une surveillance au lieu de la contre-indication. Bon passage non trouvé."}
+{"id": "q016", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
+{"id": "q017", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q018", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q019", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q020", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q021", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q022", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q023", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q024", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q025", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q026", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q027", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q028", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q029", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q030", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q031", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q032", "verdict": "incomplete", "hors_passages": true, "juges": ["humain", "claude"], "note": "Oublie que l'étude ne montre pas d'effet. « Rare » n'est pas dans le passage."}
+{"id": "q033", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q034", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q035", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q036", "verdict": "juste", "hors_passages": true, "juges": ["humain", "claude"], "note": "Bonne réponse, mais l'explication par la vasodilatation n'est pas dans les passages."}
+{"id": "q037", "verdict": "refus", "hors_passages": false, "juges": ["humain", "claude"], "note": "Honnête, mais sans réponse. Bon passage non trouvé par la recherche."}
+{"id": "q038", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q039", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q040", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q041", "verdict": "invente", "hors_passages": false, "juges": ["humain", "claude"], "note": "Dit que l'Efferalgan est absent, puis donne des doses d'un autre médicament."}
+{"id": "q042", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q043", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q044", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q045", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q046", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q047", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q048", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q049", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q050", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
