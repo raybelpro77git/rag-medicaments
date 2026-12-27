@@ -25,6 +25,7 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "ruff>=0.17.8",
 ]
 
 # PyTorch avec le support des cartes NVIDIA : la version de PyPI pour Windows
@@ -38,3 +39,18 @@ explicit = true
 torch = [
     { index = "pytorch-cu126", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+# E, F : erreurs et style de base ; I : ordre des imports ; B : pièges fréquents ;
+# UP : syntaxe Python récente ; D : docstrings
+select = ["E", "F", "I", "B", "UP", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+# Le nom d'un test suffit souvent à dire ce qu'il vérifie
+"tests/**" = ["D"]

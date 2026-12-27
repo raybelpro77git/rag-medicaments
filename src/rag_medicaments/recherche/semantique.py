@@ -29,9 +29,7 @@ def chercher_passages(
         Les passages du plus proche au moins proche. Chacun contient son score
         et sa fiche (payload).
     """
-    vecteur = modele.encode(
-        question, prompt_name=CONSIGNE_QUESTION
-    )
+    vecteur = modele.encode(question, prompt_name=CONSIGNE_QUESTION)
 
     resultats = client.query_points(COLLECTION, query=vecteur, limit=limite).points
 

@@ -24,7 +24,10 @@ def test_liste_imbriquee():
 
 
 def test_puces_tapees_a_la_main():
-    html = "<ul><li>§ Nausées</li><li>· Vertiges</li><li>.</li></ul><p>- Toux</p><p>§ Note</p>"
+    html = (
+        "<ul><li>§ Nausées</li><li>· Vertiges</li><li>.</li></ul>"
+        "<p>- Toux</p><p>§ Note</p>"
+    )
 
     assert convertir_section(html) == "- Nausées\n- Vertiges\n\n- Toux\n\n§ Note"
 

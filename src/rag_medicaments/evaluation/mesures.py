@@ -35,7 +35,3 @@ def trouver_rang(
                 return place
 
     return None
-
-        
-
-
