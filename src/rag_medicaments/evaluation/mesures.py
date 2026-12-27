@@ -35,3 +35,28 @@ def trouver_rang(
                 return place
 
     return None
+
+
+def calculer_scores(rangs: list[int | None]) -> dict[str, float]:
+    """Résume les rangs de toutes les questions en deux scores.
+
+    Args:
+        rangs: Un rang par question, renvoyé par trouver_rang. None si aucun bon
+            passage n'a été trouvé. Les questions pièges n'en font pas partie.
+
+    Returns:
+        « recall » : part des questions dont un bon passage a été trouvé.
+        « mrr » : moyenne des 1 / rang, avec 0 pour les questions ratées.
+    """
+    nbr_questions = len(rangs)
+    rangs_trouves = [rang for rang in rangs if rang is not None]
+
+    recall = len(rangs_trouves) / nbr_questions
+
+    # Une question ratée compte 0 : on divise par toutes les questions
+    mrr = sum(1 / rang for rang in rangs_trouves) / nbr_questions
+
+    return {
+        "recall": recall,
+        "mrr": mrr,
+    }

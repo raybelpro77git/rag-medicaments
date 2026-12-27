@@ -1,8 +1,9 @@
 """Tests des mesures de la recherche."""
 
+import pytest
 from qdrant_client import models
 
-from rag_medicaments.evaluation.mesures import trouver_rang
+from rag_medicaments.evaluation.mesures import calculer_scores, trouver_rang
 
 ATTENDUS = [{"id_section": "111-4.2", "extrait": "8 heures minimum"}]
 
@@ -63,3 +64,20 @@ def test_trouver_rang_ne_melange_pas_deux_reponses_attendues():
     melange = creer_resultat("333-4.3", "8 heures minimum")
 
     assert trouver_rang([melange], attendus) is None
+
+
+def test_calculer_scores_sur_un_exemple():
+    """Trois questions réussies sur quatre, aux rangs 1, 3 et 1."""
+    scores = calculer_scores([1, 3, None, 1])
+
+    assert scores == pytest.approx({"recall": 3 / 4, "mrr": (1 + 1 / 3 + 0 + 1) / 4})
+
+
+def test_calculer_scores_vaut_un_si_tout_est_premier():
+    """Le meilleur score possible est 1 pour les deux mesures."""
+    assert calculer_scores([1, 1]) == pytest.approx({"recall": 1, "mrr": 1})
+
+
+def test_calculer_scores_vaut_zero_si_rien_n_est_trouve():
+    """Une question ratée compte 0, elle n'est pas retirée de la moyenne."""
+    assert calculer_scores([None, None]) == pytest.approx({"recall": 0, "mrr": 0})
