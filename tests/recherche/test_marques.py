@@ -1,12 +1,20 @@
 """Tests du dictionnaire des marques de médicaments."""
 
 import pandas as pd
+import pytest
 
 from rag_medicaments.recherche.marques import (
+    ajouter_molecules,
     construire_dictionnaire,
     lister_mots_connus,
     simplifier,
 )
+
+DICTIONNAIRE = {
+    "entresto": "sacubitril + valsartan",
+    "plavix": "clopidogrel",
+    "tegretol": "carbamazépine",
+}
 
 AUCUN_TEXTE = pd.Series([], dtype=str)
 
@@ -107,3 +115,24 @@ def test_construire_dictionnaire_garde_la_molecule_principale():
     )
 
     assert dictionnaire == {"dafalgan": "paracétamol"}
+
+
+@pytest.mark.parametrize(
+    ("question", "attendue"),
+    [
+        ("Garder le Plavix ?", "Garder le Plavix (clopidogrel) ?"),
+        ("Tégrétol et PLAVIX", "Tégrétol (carbamazépine) et PLAVIX (clopidogrel)"),
+        ("Relais d'Entresto", "Relais d'Entresto (sacubitril + valsartan)"),
+    ],
+)
+def test_ajouter_molecules_complete_chaque_marque(question: str, attendue: str):
+    """Les accents, les majuscules et l'apostrophe ne gênent pas."""
+    assert ajouter_molecules(question, DICTIONNAIRE) == attendue
+
+
+@pytest.mark.parametrize(
+    "question", ["Dose de tramadol ?", "Le Plavix (clopidogrel) à jeun ?", ""]
+)
+def test_ajouter_molecules_ne_change_rien_sinon(question: str):
+    """Sans marque, ou si la molécule est déjà écrite, la question reste la même."""
+    assert ajouter_molecules(question, DICTIONNAIRE) == question

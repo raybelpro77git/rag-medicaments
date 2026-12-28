@@ -106,3 +106,31 @@ def construire_dictionnaire(
             dictionnaire[marque] = molecule
 
     return dictionnaire
+
+
+def ajouter_molecules(question: str, dictionnaire: dict[str, str]) -> str:
+    """Écrit la molécule entre parenthèses après chaque marque de la question.
+
+    La marque est gardée, car certaines sont aussi dans les passages. Une
+    molécule déjà écrite dans la question n'est pas ajoutée une deuxième fois.
+
+    Args:
+        question: Question posée par l'utilisateur.
+        dictionnaire: Dictionnaire renvoyé par construire_dictionnaire.
+
+    Returns:
+        La question complétée, par exemple « Garder le Plavix (clopidogrel) ? ».
+        Sans marque connue, la question ne change pas.
+    """
+    question_simplifiee = simplifier(question)
+
+    def completer(mot: re.Match[str]) -> str:
+        """Renvoie le mot, suivi de sa molécule si c'est une marque."""
+        marque = mot.group()
+        molecule = dictionnaire.get(simplifier(marque))
+        if molecule is None or simplifier(molecule) in question_simplifiee:
+            return marque
+        return f"{marque} ({molecule})"
+
+    # sub appelle completer pour chaque mot et le remplace par son résultat
+    return MOTIF_MOT.sub(completer, question)
