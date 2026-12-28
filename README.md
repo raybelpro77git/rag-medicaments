@@ -61,7 +61,7 @@ flowchart LR
 | Base vectorielle | Qdrant (mode local, similarité cosinus) |
 | LLM | [Ministral 3 8B Instruct](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512), quantifié (Q4_K_M), Ollama |
 | Préparation des données | pandas, Beautiful Soup |
-| Qualité du code | pytest (153 tests), Ruff, uv |
+| Qualité du code | pytest (154 tests), Ruff, uv |
 
 Tout tourne en local, sur un PC avec une carte graphique de 8 Go : environ 7 secondes par question, en moyenne sur 50 questions. Une petite partie du LLM déborde alors sur le processeur.
 
