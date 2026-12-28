@@ -2,8 +2,15 @@
 
 Usage, depuis la racine du projet, avec Ollama lancé :
     uv run python -m rag_medicaments.evaluation.collecter_reponses
+
+Pour un autre jeu de questions, donner les deux fichiers : sinon, les réponses
+de référence seraient remplacées.
+    uv run python -m rag_medicaments.evaluation.collecter_reponses
+        --questions data/evaluation/questions_test.jsonl
+        --reponses data/evaluation/test/llm_8b.jsonl
 """
 
+import argparse
 import json
 import logging
 from contextlib import closing
@@ -92,6 +99,9 @@ def main(chemin_questions: Path, dossier_qdrant: Path, chemin_reponses: Path) ->
     """
     questions = lire_questions(chemin_questions)
 
+    # Créé avant de poser les questions : sans lui, l'écriture échouerait à la fin
+    chemin_reponses.parent.mkdir(parents=True, exist_ok=True)
+
     modele = charger_modele()
     reranker = charger_reranker()
     with closing(QdrantClient(path=str(dossier_qdrant))) as client_qdrant:
@@ -109,4 +119,27 @@ if __name__ == "__main__":
     # On garde seulement les alertes des bibliothèques, pas chaque requête
     for nom in ("httpx", "httpx2", "sentence_transformers"):
         logging.getLogger(nom).setLevel(logging.WARNING)
-    main(FICHIER_QUESTIONS, DOSSIER_QDRANT, FICHIER_REPONSES)
+
+    analyseur = argparse.ArgumentParser(description="Collecte les réponses du RAG.")
+    analyseur.add_argument(
+        "--questions",
+        type=Path,
+        default=FICHIER_QUESTIONS,
+        help="fichier de questions à poser (par défaut : %(default)s)",
+    )
+    analyseur.add_argument(
+        "--reponses",
+        type=Path,
+        default=FICHIER_REPONSES,
+        help="fichier de réponses à écrire (par défaut : %(default)s)",
+    )
+    arguments = analyseur.parse_args()
+
+    # Un autre jeu de questions ne doit jamais remplacer la référence
+    if (
+        arguments.questions != FICHIER_QUESTIONS
+        and arguments.reponses == FICHIER_REPONSES
+    ):
+        analyseur.error("avec --questions, donne aussi --reponses")
+
+    main(arguments.questions, DOSSIER_QDRANT, arguments.reponses)
