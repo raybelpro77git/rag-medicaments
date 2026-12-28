@@ -4,7 +4,7 @@ Un système de questions-réponses pour les professionnels de santé, fondé sur
 
 Il cherche les passages utiles, rédige une réponse courte à partir d'eux, et renvoie ces passages pour que chaque réponse puisse être vérifiée.
 
-> **Version 1.2.** Le système fonctionne de bout en bout et ses résultats sont mesurés, dont 92 % de réponses justes sur 24 questions neuves. Cette version utilise un LLM plus grand, choisi après quatre expériences. Le projet va encore évoluer : les améliorations prévues sont dans [Versions](#versions), et chacune est comparée à la précédente.
+> **Version 1.3.** Le système fonctionne de bout en bout et ses résultats sont mesurés, dont 23 réponses justes sur 24 questions de test. Cette version comprend mieux les noms de marque : quand une question cite l'Advil, une étape ajoute sa molécule, l'ibuprofène. Le système peut ainsi répondre avec le document d'un autre médicament à l'ibuprofène, même s'il n'a pas celui de l'Advil. Le projet va encore évoluer : les améliorations prévues sont dans [Versions](#versions), et chacune est comparée à la précédente.
 
 > **Projet d'apprentissage et de démonstration.** Ce n'est pas un dispositif médical. Aucun professionnel de santé n'a validé les réponses, et certaines sont fausses (voir [Résultats](#résultats)).
 
@@ -12,7 +12,7 @@ Il cherche les passages utiles, rédige une réponse courte à partir d'eux, et 
 
 **Question :** Combien de comprimés de Spifen 400 peut-on prendre au maximum sur 24 heures ?
 
-**Réponse :** La dose maximale de **SPIFEN 400 mg** sur 24 heures est de **3 comprimés** (soit **1200 mg**), comme indiqué dans le passage **[1]**.
+**Réponse :** La dose maximale autorisée de **SPIFEN 400 mg** par jour est de **3 comprimés** (soit **1200 mg**), comme indiqué dans le passage [1].
 
 **Passage [1], trouvé par la recherche et donné au modèle :**
 
@@ -34,20 +34,23 @@ flowchart LR
     B --> C[Découpage<br/>2 775 passages]
     C --> D[Embeddings<br/>harrier 0.6b]
     D --> E[(Qdrant)]
-    Q[Question] --> V[Embedding<br/>harrier 0.6b<br/>+ consigne de recherche]
+    X[(Dictionnaire<br/>3 055 marques)] --> M
+    Q[Question] --> M[Ajout des molécules<br/>Plavix → Plavix #40;clopidogrel#41;]
+    M --> V[Embedding<br/>harrier 0.6b<br/>+ consigne de recherche]
     V --> F[Recherche sémantique<br/>20 passages]
     E --> F
     F --> T[Reranker<br/>bge-reranker-v2-m3<br/>garde les 5 meilleurs]
-    T --> G[Prompt<br/>consigne du LLM + passages + question]
+    T --> G[Prompt<br/>consigne du LLM + passages<br/>+ question complétée]
     G --> H[Ministral 3 8B<br/>Ollama]
     H --> R[Réponse + passages]
 ```
 
 - **Périmètre :** 100 médicaments parmi les plus délivrés, un par molécule, et 5 sections de leur RCP : posologie, contre-indications, interactions, grossesse et allaitement, effets indésirables.
 - **Découpage :** il suit les titres des documents. Chaque passage garde le nom du médicament et les titres de sa section.
+- **Noms de marque :** un dictionnaire, construit à partir de la base publique des médicaments, donne la molécule de 3 055 marques. Elle est écrite à côté de la marque, et la question complétée sert à la recherche, au reranker et au LLM (*query expansion*).
 - **Consigne de recherche :** harrier reçoit la question avec une consigne courte, qui lui demande de trouver les passages qui y répondent. Les passages, eux, sont transformés sans consigne, comme le modèle a été entraîné.
 - **Reranker :** harrier compare des vecteurs calculés séparément, ce qui est rapide mais approximatif. Le reranker relit ensuite les 20 passages, chacun avec la question, et garde les 5 qui y répondent le mieux.
-- **Consigne du LLM :** répondre seulement à partir des passages, vérifier le nom du médicament, et dire quand l'information manque.
+- **Consigne du LLM :** répondre seulement à partir des passages, vérifier le nom du médicament, prévenir si la marque manque et que la réponse vient d'un autre médicament avec la même molécule, et dire quand l'information manque.
 
 ## Outils
 
@@ -58,59 +61,101 @@ flowchart LR
 | Base vectorielle | Qdrant (mode local, similarité cosinus) |
 | LLM | [Ministral 3 8B Instruct](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512), quantifié (Q4_K_M), Ollama |
 | Préparation des données | pandas, Beautiful Soup |
-| Qualité du code | pytest (134 tests), Ruff, uv |
+| Qualité du code | pytest (153 tests), Ruff, uv |
 
 Tout tourne en local, sur un PC avec une carte graphique de 8 Go : environ 7 secondes par question, en moyenne sur 50 questions. Une petite partie du LLM déborde alors sur le processeur.
 
 ## Résultats
 
-Le système est mesuré sur deux jeux de questions écrits pour le projet :
+Le système est mesuré sur trois jeux de questions écrits pour le projet :
 
 - **Validation**, 50 questions : elles servent à comparer les versions et à faire les choix.
-- **Test**, 30 questions sur d'autres médicaments : elles n'ont servi qu'une fois, après le choix du modèle.
+- **Recherche**, 112 questions difficiles : elles servent à améliorer la recherche.
+- **Test**, 30 questions sur d'autres médicaments, posées une seule fois à chaque version finale. Leurs résultats peuvent montrer quelle partie améliorer, mais aucun réglage n'est fait sur ces questions.
 
-Chaque jeu contient des questions dont la réponse est connue (40 et 24) et des pièges dont la réponse n'est pas dans les documents (10 et 6).
+La validation et le test contiennent des questions dont la réponse est connue (40 et 24) et des pièges (10 et 6) : le système doit reconnaître que l'information manque.
 
-| Question posée | Mesure | V1 | V1.1 (reranker) | V1.2 (LLM 8B) | **V1.2 (LLM 8B), jeu de test** |
+**Sur la validation :**
+
+| Question posée | Mesure | V1 | V1.1 (reranker) | V1.2 (LLM 8B) | **V1.3 (noms de marque)** |
 |---|---|---|---|---|---|
-| Le bon passage est-il trouvé ? | Recall@5 | 90 % | 98 % | 98 % | **92 %** (22 sur 24) |
-| Est-il bien placé ? | MRR | 0,78 | 0,83 | 0,83 | **0,87** |
-| La réponse est-elle juste ? | Réponses justes | 80 % | 82,5 % | 92,5 % | **92 %** (22 sur 24) |
-| Donne-t-il une mauvaise information ? | Réponses fausses | 4 sur 40 | 2 sur 40 | 1 sur 40 | **1 sur 24** |
-| Sait-il dire qu'il ne sait pas ? | Pièges bien refusés | 9 sur 10 | 9 sur 10 | 10 sur 10 | **6 sur 6** |
+| Le bon passage est-il trouvé ? | Recall@5 | 90 % | 98 % | 98 % | **98 %** |
+| Est-il bien placé ? | MRR | 0,78 | 0,83 | 0,83 | **0,83** |
+| La réponse est-elle juste ? | Réponses justes | 32 sur 40 | 33 sur 40 | 37 sur 40 | **37 sur 40** |
+| Donne-t-il une mauvaise information ? | Réponses fausses | 4 sur 40 | 2 sur 40 | 1 sur 40 | **1 sur 40** |
+| Sait-il dire que l'information manque ? | Pièges réussis | 9 sur 10 | 9 sur 10 | 10 sur 10 | **10 sur 10** |
+
+**Sur le jeu de test :**
+
+| Mesure | V1.1 (LLM 3B) | V1.2 (LLM 8B) | **V1.3 (noms de marque)** |
+|---|---|---|---|
+| Recall@5 | 22 sur 24 | 22 sur 24 | **23 sur 24** |
+| MRR | 0,87 | 0,87 | **0,91** |
+| Réponses justes | 18 sur 24 | 22 sur 24 | **23 sur 24** |
+| Réponses fausses | 3 sur 24 | 1 sur 24 | **0 sur 24** |
+| Pièges réussis | 4 sur 6 | 6 sur 6 | **6 sur 6** |
+
+La V1.3 corrige l'erreur la plus grave de la V1.2 : elle répond maintenant que la morphine (Skenan) est contre-indiquée en cas de BPCO sévère.
 
 Une réponse ni juste ni fausse est incomplète, ou dit à tort que l'information manque. Les réponses ont été comparées aux passages par une approche mixte : jugement humain et *LLM-as-a-judge*.
 
-### Choisir le LLM : quatre expériences
+### Améliorer la recherche : comprendre les noms de marque (V1.3)
 
-La V1.1 trouvait presque toujours le bon passage, mais le LLM le lisait parfois mal. Chaque expérience part de la V1.1, garde les mêmes passages et change un seul élément, en gras : la consigne ou le LLM.
+**1. Le constat.** Sur le jeu de test, les deux échecs de la V1.2 venaient de la recherche : elle n'avait pas trouvé le bon passage. Aucun réglage ne doit se faire sur ces questions, et celles de validation étaient trop faciles pour comprendre le problème (98 % de réussite). Il en fallait donc de nouvelles.
 
-**Résultats sur la validation (50 questions) :**
+**2. Des questions plus difficiles.** 112 nouvelles questions ont été écrites, avec quatre types de difficulté. La V1.2 en réussit au moins 89 % pour trois d'entre eux, mais seulement **38 % quand la question cite une autre marque que celle du document**.
 
-| Expérience | LLM | Consigne | Réponses justes | Pièges bien refusés | Décision |
-|---|---|---|---|---|---|
-| Référence (V1.1) | Ministral 3 3B | V1.1 | 33 sur 40 | 9 sur 10 | point de départ |
-| 1 | Ministral 3 3B | **réécrite, avec 5 règles nouvelles** | 35 sur 40 | 7 sur 10 | rejetée : invente plus |
-| 2 | Ministral 3 3B | **V1.1 + une règle : commencer par la conclusion** | 33 sur 40 | 8 sur 10 | rejetée : aucun gain |
-| 3 | **Ministral 3 8B** | V1.1 | **37 sur 40** | **10 sur 10** | **gardée : c'est la V1.2** |
-| 4 | **Ministral 3 14B** | V1.1 | 35 sur 40 | 10 sur 10 | rejetée : pas mieux que le 8B, et plus lourd |
+**3. La cause.** Un soignant dit souvent « Plavix », alors que le système n'a que le document d'un générique, Clopidogrel Biogaran. Le mot « Plavix » n'y est écrit nulle part. Une recherche par mots exacts n'aurait donc rien changé.
 
-**Confirmation sur le jeu de test (30 questions neuves) :** le 3B et le 8B reçoivent la même consigne (V1.1) et les mêmes passages.
+**4. La solution.** Une étape ajoute la molécule à côté de la marque : « Plavix » devient « Plavix (clopidogrel) ».
 
-| LLM | Réponses justes | Réponses fausses | Incomplètes ou sans réponse | Pièges bien refusés |
+**5. Le protocole.** Un seul élément change à chaque étape, et chaque étape est mesurée :
+
+1. **La recherche seule** est mesurée sur les 112 questions difficiles, puis sur les 50 questions de validation, pour vérifier que rien ne se dégrade.
+2. **Les réponses du LLM** sont mesurées sur les 50 questions de validation et les 24 questions sur une autre marque, en trois expériences (résultats plus bas) :
+   - **expérience 5 :** la recherche utilise la question complétée, « Garder le Plavix (clopidogrel) ? », mais le LLM lit encore la question d'origine, « Garder le Plavix ? ».
+   - **expérience 6 :** la recherche et le LLM utilisent tous les deux la question complétée.
+   - **expérience 7 :** l'expérience 6 a révélé un risque. Quand deux médicaments ont la même molécule, le LLM peut répondre à une question sur l'un avec le document de l'autre, sans le signaler. Or leur dosage, leur forme ou l'âge minimum peuvent être différents. Une règle est donc ajoutée à la consigne : prévenir que le document demandé manque, puis nommer le médicament utilisé pour répondre.
+3. **La version gardée**, celle de l'expérience 7, est mesurée une seule fois sur les 30 questions du jeu de test. On vérifie ainsi que ses bons résultats se retrouvent sur des questions qui n'ont servi à aucun réglage.
+
+**6. Le résultat.** Presque toutes les questions sur une autre marque trouvent maintenant le bon passage :
+
+| La question contient… | Exemple | Questions | Recall@5, V1.2 | Recall@5, V1.3 |
 |---|---|---|---|---|
-| Ministral 3 3B (V1.1) | 18 sur 24 | 3 sur 24 | 3 sur 24 | 4 sur 6 |
-| **Ministral 3 8B (V1.2)** | **22 sur 24** | **1 sur 24** | **1 sur 24** | **6 sur 6** |
+| **une autre marque que celle du document** | « Plavix », alors que le document est celui de Clopidogrel Biogaran | 24 | 9 sur 24 (38 %) | **23 sur 24 (96 %)** |
+| d'autres mots que le document | « cacahuète » au lieu d'« arachide » | 51 | 47 sur 51 (92 %) | 46 sur 51 (90 %) |
+| une abréviation | « HTA » au lieu d'« hypertension » | 19 | 17 sur 19 (89 %) | 17 sur 19 (89 %) |
+| deux médicaments | « Metformine et dolutégravir ? » | 18 | 17 sur 18 (94 %) | 18 sur 18 (100 %) |
+| **Total** | | **112** | **90 sur 112 (80 %)** | **104 sur 112 (93 %)** |
 
-Sur les deux jeux réunis, le 8B réussit 8 questions de plus que le 3B et n'en perd aucune.
+Sur les 24 questions qui citent une autre marque que celle du document, la V1.3 donne 19 réponses justes, 3 incomplètes et 2 fausses. Sur la validation, la recherche reste à 98 %.
+
+### Régler le LLM : sept expériences
+
+Ces expériences portent sur le choix du LLM, sa consigne (*prompt engineering*) et la question qu'il reçoit. Chacune change un seul élément, en gras. Les expériences 1 à 4 partent de la V1.1. La 5 part de la V1.2, puis la 6 et la 7 ajoutent chacune un changement à la précédente. Résultats sur la validation (50 questions) :
+
+| Expérience | LLM | Consigne (prompt) | Molécule ajoutée | Justes (sur 40) | Fausses | Pièges (sur 10) | Décision |
+|---|---|---|---|---|---|---|---|
+| Référence (V1.1) | 3B | V1.1 | non | 33 | 2 | 9 | point de départ |
+| 1 | 3B | **réécrite, avec 5 règles nouvelles** | non | 35 | 2 | 7 | rejetée : invente plus |
+| 2 | 3B | **V1.1 + commencer par la conclusion** | non | 33 | 2 | 8 | rejetée : aucun gain |
+| 3 | **8B** | V1.1 | non | **37** | **1** | **10** | **gardée : c'est la V1.2** |
+| 4 | **14B** | V1.1 | non | 35 | 1 | 10 | rejetée : pas mieux que le 8B, et plus lourd |
+| 5 | 8B | V1.1 | **pour la recherche** | 36 | 2 | 10 | rejetée : une réponse fausse de plus |
+| 6 | 8B | V1.1 | **pour la recherche et le LLM** | 37 | 2 | 9 | rejetée : un piège raté |
+| 7 | 8B | **V1.1 + prévenir si la marque manque** | pour la recherche et le LLM | **37** | **1** | **10** | **gardée : c'est la V1.3** |
+
+Tous les LLM sont des Ministral 3.
+
+**Un changement d'attente à connaître :** le piège sur l'Efferalgan demandait un refus, car le système n'a pas le document de ce médicament. Depuis l'expérience 7, il est réussi si le système prévient que ce document manque, puis donne la bonne dose d'un autre médicament au paracétamol. Ce choix a été fait après avoir vu la réponse de l'expérience 6, qui était mauvaise dans les deux cas : elle ne prévenait pas et inversait une règle de sécurité.
 
 ### Ce qui reste à améliorer
 
-Sur le jeu de test, les deux échecs de la V1.2 ont la même cause : la recherche n'a pas trouvé le bon passage. Quand il est là, la réponse est juste 22 fois sur 22. La recherche est donc la prochaine étape.
+- **Le classement des passages.** Sur les 8 questions difficiles encore ratées, le bon passage est toujours dans les 20 candidats, mais le reranker le place après la 5e place.
+- **Les limites et les exceptions.** Le LLM trouve le bon passage, mais le lit parfois mal. L'erreur la plus grave de la validation : il écrit que Dafalgan codéine est contre-indiqué pendant l'allaitement « sauf » chez les métaboliseurs ultra-rapides, alors que ces patientes sont les plus à risque.
+- **L'avertissement sur la marque.** Il n'apparaît pas à chaque fois.
 
-L'erreur la plus grave concerne la morphine chez un patient avec une BPCO sévère. Le système dit que l'information manque, mais conseille quand même une surveillance, alors que le document officiel l'indique comme contre-indication.
-
-**Limites :** les jeux de questions sont petits : sur le test, une seule réponse différente change le résultat de 4 points. Les chiffres de validation sont un peu optimistes, car les modèles ont été choisis sur ces questions : ceux du test sont les plus fiables. De plus, les questions n'ont pas été écrites par un professionnel de santé.
+**Limites :** les jeux de questions sont petits : sur le test, une seule réponse différente change le résultat de 4 points. Les chiffres de validation sont un peu optimistes, car les choix ont été faits sur ces questions : ceux du test sont les plus fiables. De plus, les questions n'ont pas été écrites par un professionnel de santé.
 
 ## Installation
 
@@ -139,6 +184,7 @@ uv run python -m rag_medicaments.rcp.preparer_sections
 uv run python -m rag_medicaments.passages.preparer_passages
 uv run python -m rag_medicaments.vecteurs.preparer_vecteurs
 uv run python -m rag_medicaments.vecteurs.preparer_index
+uv run python -m rag_medicaments.recherche.preparer_marques
 ```
 
 ## Utilisation
@@ -155,6 +201,7 @@ Lancer les évaluations et les tests :
 
 ```bash
 uv run python -m rag_medicaments.evaluation.evaluer_recherche
+uv run python -m rag_medicaments.evaluation.evaluer_recherche --questions data/evaluation/questions_recherche.jsonl
 uv run python -m rag_medicaments.evaluation.collecter_reponses
 uv run pytest
 ```
@@ -173,13 +220,14 @@ src/rag_medicaments/
 ├── rcp/           extraction et nettoyage des documents
 ├── passages/      découpage
 ├── vecteurs/      embeddings et index Qdrant
-├── recherche/     recherche sémantique et reranker
+├── recherche/     dictionnaire des marques, recherche sémantique et reranker
 ├── generation/    prompt et appel au LLM
 ├── evaluation/    mesures et collecte des réponses
 ├── rag.py         le système complet
 └── poser_question.py   la commande pour poser une question
 data/evaluation/   questions, réponses et verdicts
 ├── experiences/   réponses de chaque expérience
+├── noms/          réponses sur les noms de marque
 └── test/          réponses sur le jeu de test
 tests/             même organisation que src/
 ```
@@ -189,11 +237,12 @@ tests/             même organisation que src/
 - [x] **V1 :** recherche sémantique et réponses rédigées par un LLM local, évaluées
 - [x] **V1.1 :** reranker, pour trouver plus souvent le bon passage
 - [x] **V1.2 :** LLM plus grand, choisi par des expériences et confirmé sur un jeu de test
+- [x] **V1.3 :** noms de marque reliés à leur molécule
 
 **Améliorations prévues :**
 
-- [ ] Recherche hybride, par le sens et par les mots exacts, pour les passages encore manqués
-- [ ] Fine-tuning avec LoRA
+- [ ] Meilleur classement des passages par le reranker
+- [ ] Fine-tuning avec LoRA, pour mieux lire les limites et les exceptions
 - [ ] Démo en ligne : API et interface React
 
 ## Données
