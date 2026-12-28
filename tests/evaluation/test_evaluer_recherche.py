@@ -44,22 +44,21 @@ PIEGE = {
 
 
 class FauxModele:
-    """Remplace harrier : tout ressemble surtout au deuxième passage."""
+    """Remplace harrier : tout ressemble surtout au premier passage."""
 
     def encode(self, texte: str, prompt_name: str | None = None) -> np.ndarray:
         """Renvoie toujours le même vecteur."""
         vecteur = np.zeros(TAILLE_VECTEUR, dtype=np.float32)
-        # Le faux reranker inverse ensuite cet ordre : la dose passe devant
-        vecteur[:2] = [0.6, 0.8]
+        vecteur[:2] = [0.8, 0.6]
         return vecteur
 
 
 class FauxReranker:
-    """Remplace bge : inverse l'ordre de harrier, pour voir s'il est utilisé."""
+    """Remplace bge : garde l'ordre de harrier."""
 
     def predict(self, paires: list[tuple[str, str]], **options) -> np.ndarray:
-        """Donne le meilleur score au dernier passage."""
-        return np.arange(len(paires))
+        """Donne le meilleur score au premier passage."""
+        return -np.arange(len(paires))
 
 
 @pytest.fixture

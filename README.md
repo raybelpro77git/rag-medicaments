@@ -4,7 +4,7 @@ Un système de questions-réponses pour les professionnels de santé, fondé sur
 
 Il cherche les passages utiles, rédige une réponse courte à partir d'eux, et renvoie ces passages pour que chaque réponse puisse être vérifiée.
 
-> **Version 1.3.** Le système fonctionne de bout en bout et ses résultats sont mesurés, dont 23 réponses justes sur 24 questions de test. Cette version comprend mieux les noms de marque : quand une question cite l'Advil, une étape ajoute sa molécule, l'ibuprofène. Le système peut ainsi répondre avec le document d'un autre médicament à l'ibuprofène, même s'il n'a pas celui de l'Advil. Le projet va encore évoluer : les améliorations prévues sont dans [Versions](#versions), et chacune est comparée à la précédente.
+> **Version 1.4.** Le système fonctionne de bout en bout et ses résultats sont mesurés, dont 23 réponses justes sur 24 questions de test. Cette version classe mieux les passages : deux modèles donnent chacun leur classement, et le système combine les deux au lieu de garder seulement l'avis du dernier. Le projet va encore évoluer : les améliorations prévues sont dans [Versions](#versions), et chacune est comparée à la précédente.
 
 > **Projet d'apprentissage et de démonstration.** Ce n'est pas un dispositif médical. Aucun professionnel de santé n'a validé les réponses, et certaines sont fausses (voir [Résultats](#résultats)).
 
@@ -12,7 +12,7 @@ Il cherche les passages utiles, rédige une réponse courte à partir d'eux, et 
 
 **Question :** Combien de comprimés de Spifen 400 peut-on prendre au maximum sur 24 heures ?
 
-**Réponse :** La dose maximale autorisée de **SPIFEN 400 mg** par jour est de **3 comprimés** (soit **1200 mg**), comme indiqué dans le passage [1].
+**Réponse :** La dose maximale autorisée de **SPIFEN 400 mg** par jour est de **3 comprimés** (soit **1200 mg**), comme indiqué dans le passage **[1]**.
 
 **Passage [1], trouvé par la recherche et donné au modèle :**
 
@@ -39,8 +39,10 @@ flowchart LR
     M --> V[Embedding<br/>harrier 0.6b<br/>+ consigne de recherche]
     V --> F[Recherche sémantique<br/>20 passages]
     E --> F
-    F --> T[Reranker<br/>bge-reranker-v2-m3<br/>garde les 5 meilleurs]
-    T --> G[Prompt<br/>consigne du LLM + passages<br/>+ question complétée]
+    F --> T[Reranker<br/>bge-reranker-v2-m3<br/>reclasse les 20 passages]
+    F --> U[Fusion des deux classements<br/>RRF<br/>garde les 5 meilleurs]
+    T --> U
+    U --> G[Prompt<br/>consigne du LLM + passages<br/>+ question complétée]
     G --> H[Ministral 3 8B<br/>Ollama]
     H --> R[Réponse + passages]
 ```
@@ -49,7 +51,8 @@ flowchart LR
 - **Découpage :** il suit les titres des documents. Chaque passage garde le nom du médicament et les titres de sa section.
 - **Noms de marque :** un dictionnaire, construit à partir de la base publique des médicaments, donne la molécule de 3 055 marques. Elle est écrite à côté de la marque, et la question complétée sert à la recherche, au reranker et au LLM (*query expansion*).
 - **Consigne de recherche :** harrier reçoit la question avec une consigne courte, qui lui demande de trouver les passages qui y répondent. Les passages, eux, sont transformés sans consigne, comme le modèle a été entraîné.
-- **Reranker :** harrier compare des vecteurs calculés séparément, ce qui est rapide mais approximatif. Le reranker relit ensuite les 20 passages, chacun avec la question, et garde les 5 qui y répondent le mieux.
+- **Reranker :** harrier compare des vecteurs calculés séparément, ce qui est rapide mais approximatif. Le reranker relit ensuite les 20 passages, chacun avec la question, et les reclasse.
+- **Fusion des classements :** chaque passage gagne des points selon sa place chez harrier et chez le reranker (*Reciprocal Rank Fusion*, RRF). Les 5 meilleurs sont donnés au LLM.
 - **Consigne du LLM :** répondre seulement à partir des passages, vérifier le nom du médicament, prévenir si la marque manque et que la réponse vient d'un autre médicament avec la même molécule, et dire quand l'information manque.
 
 ## Outils
@@ -61,7 +64,7 @@ flowchart LR
 | Base vectorielle | Qdrant (mode local, similarité cosinus) |
 | LLM | [Ministral 3 8B Instruct](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512), quantifié (Q4_K_M), Ollama |
 | Préparation des données | pandas, Beautiful Soup |
-| Qualité du code | pytest (154 tests), Ruff, uv |
+| Qualité du code | pytest (156 tests), Ruff, uv |
 
 Tout tourne en local, sur un PC avec une carte graphique de 8 Go : environ 7 secondes par question, en moyenne sur 50 questions. Une petite partie du LLM déborde alors sur le processeur.
 
@@ -77,25 +80,32 @@ La validation et le test contiennent des questions dont la réponse est connue (
 
 **Sur la validation :**
 
-| Question posée | Mesure | V1 | V1.1 (reranker) | V1.2 (LLM 8B) | **V1.3 (noms de marque)** |
-|---|---|---|---|---|---|
-| Le bon passage est-il trouvé ? | Recall@5 | 90 % | 98 % | 98 % | **98 %** |
-| Est-il bien placé ? | MRR | 0,78 | 0,83 | 0,83 | **0,83** |
-| La réponse est-elle juste ? | Réponses justes | 32 sur 40 | 33 sur 40 | 37 sur 40 | **37 sur 40** |
-| Donne-t-il une mauvaise information ? | Réponses fausses | 4 sur 40 | 2 sur 40 | 1 sur 40 | **1 sur 40** |
-| Sait-il dire que l'information manque ? | Pièges réussis | 9 sur 10 | 9 sur 10 | 10 sur 10 | **10 sur 10** |
+| Question posée | Mesure | V1 | V1.1 (reranker) | V1.2 (LLM 8B) | V1.3 (noms de marque) | **V1.4 (fusion)** |
+|---|---|---|---|---|---|---|
+| Le bon passage est-il trouvé ? | Recall@5 | 90 % | 98 % | 98 % | 98 % | **98 %** |
+| Est-il bien placé ? | MRR | 0,78 | 0,83 | 0,83 | 0,83 | **0,85** |
+| La réponse est-elle juste ? | Réponses justes | 32 sur 40 | 33 sur 40 | 37 sur 40 | 37 sur 40 | **37 sur 40** |
+| Donne-t-il une mauvaise information ? | Réponses fausses | 4 sur 40 | 2 sur 40 | 1 sur 40 | 1 sur 40 | **0 sur 40** |
+| Sait-il dire que l'information manque ? | Pièges réussis | 9 sur 10 | 9 sur 10 | 10 sur 10 | 10 sur 10 | **10 sur 10** |
 
 **Sur le jeu de test :**
 
-| Mesure | V1.1 (LLM 3B) | V1.2 (LLM 8B) | **V1.3 (noms de marque)** |
-|---|---|---|---|
-| Recall@5 | 22 sur 24 | 22 sur 24 | **23 sur 24** |
-| MRR | 0,87 | 0,87 | **0,91** |
-| Réponses justes | 18 sur 24 | 22 sur 24 | **23 sur 24** |
-| Réponses fausses | 3 sur 24 | 1 sur 24 | **0 sur 24** |
-| Pièges réussis | 4 sur 6 | 6 sur 6 | **6 sur 6** |
+| Mesure | V1.1 (LLM 3B) | V1.2 (LLM 8B) | V1.3 (noms de marque) | **V1.4 (fusion)** |
+|---|---|---|---|---|
+| Recall@5 | 22 sur 24 | 22 sur 24 | 23 sur 24 | **24 sur 24** |
+| MRR | 0,87 | 0,87 | 0,91 | **0,85** |
+| Réponses justes | 18 sur 24 | 22 sur 24 | 23 sur 24 | **23 sur 24** |
+| Réponses fausses | 3 sur 24 | 1 sur 24 | 0 sur 24 | **1 sur 24** |
+| Pièges réussis | 4 sur 6 | 6 sur 6 | 6 sur 6 | **6 sur 6** |
 
-La V1.3 corrige l'erreur la plus grave de la V1.2 : elle répond maintenant que la morphine (Skenan) est contre-indiquée en cas de BPCO sévère.
+Sur le test, la V1.4 trouve le bon passage pour toutes les questions, mais le place un peu moins haut que la V1.3. Elle corrige une réponse et en perd une autre, sur la dose maximale d'allopurinol chez un patient dont les reins fonctionnent mal. La clairance mesure ce fonctionnement : ici, elle est de 35 mL/min.
+
+| | Ligne du tableau utilisée | Dose maximale |
+|---|---|---|
+| Ce qu'il fallait lire | clairance entre 20 et 40 mL/min | **100 mg par jour** |
+| Ce que le LLM a lu | clairance entre 40 et 80 mL/min, car « 35 est proche » | **200 mg par jour** |
+
+Le bon tableau était dans les passages : l'erreur vient de la lecture, pas de la recherche. Elle serait dangereuse, car la dose donnée est le double du maximum autorisé.
 
 Une réponse ni juste ni fausse est incomplète, ou dit à tort que l'information manque. Les réponses ont été comparées aux passages par une approche mixte : jugement humain et *LLM-as-a-judge*.
 
@@ -130,20 +140,56 @@ Une réponse ni juste ni fausse est incomplète, ou dit à tort que l'informatio
 
 Sur les 24 questions qui citent une autre marque que celle du document, la V1.3 donne 19 réponses justes, 3 incomplètes et 2 fausses. Sur la validation, la recherche reste à 98 %.
 
-### Régler le LLM : sept expériences
+### Mieux classer les passages : combiner deux avis (V1.4)
 
-Ces expériences portent sur le choix du LLM, sa consigne (*prompt engineering*) et la question qu'il reçoit. Chacune change un seul élément, en gras. Les expériences 1 à 4 partent de la V1.1. La 5 part de la V1.2, puis la 6 et la 7 ajoutent chacune un changement à la précédente. Résultats sur la validation (50 questions) :
+**1. Le constat.** Dans la V1.3, la recherche rate encore 8 des 112 questions difficiles : elle ne donne pas le bon passage au LLM. Chaque fois, ce passage est pourtant dans les 20 candidats de harrier, mais il n'est pas gardé dans les 5 premiers. Il y a deux cas :
 
-| Expérience | LLM | Consigne (prompt) | Molécule ajoutée | Justes (sur 40) | Fausses | Pièges (sur 10) | Décision |
-|---|---|---|---|---|---|---|---|
-| Référence (V1.1) | 3B | V1.1 | non | 33 | 2 | 9 | point de départ |
-| 1 | 3B | **réécrite, avec 5 règles nouvelles** | non | 35 | 2 | 7 | rejetée : invente plus |
-| 2 | 3B | **V1.1 + commencer par la conclusion** | non | 33 | 2 | 8 | rejetée : aucun gain |
-| 3 | **8B** | V1.1 | non | **37** | **1** | **10** | **gardée : c'est la V1.2** |
-| 4 | **14B** | V1.1 | non | 35 | 1 | 10 | rejetée : pas mieux que le 8B, et plus lourd |
-| 5 | 8B | V1.1 | **pour la recherche** | 36 | 2 | 10 | rejetée : une réponse fausse de plus |
-| 6 | 8B | V1.1 | **pour la recherche et le LLM** | 37 | 2 | 9 | rejetée : un piège raté |
-| 7 | 8B | **V1.1 + prévenir si la marque manque** | pour la recherche et le LLM | **37** | **1** | **10** | **gardée : c'est la V1.3** |
+- **4 fois, le reranker l'a fait sortir du top 5 :** harrier le plaçait dans les 5 premiers, dont 3 fois en 1re place, et le reranker l'a mis entre la 6e et la 16e place.
+- **4 fois, aucun des deux ne le plaçait dans le top 5 :** il était entre la 6e et la 13e place chez harrier, et entre la 6e et la 16e chez le reranker.
+
+**2. L'analyse.** Le système oubliait le classement de harrier dès que le reranker passait. Or, sur les 112 questions difficiles, harrier plaçait le bon passage plus haut que le reranker 27 fois, contre 9 fois l'inverse.
+
+**3. La solution.** Combiner les deux classements avec la *Reciprocal Rank Fusion* ([Cormack, Clarke et Büttcher, 2009](https://doi.org/10.1145/1571941.1572114)). Chaque passage gagne `1 / (60 + sa place)` dans chaque classement. Seules les places comptent, car les scores des deux modèles ne sont pas comparables. 60 est la valeur de l'article : elle n'a pas été réglée sur les questions du projet.
+
+**4. Le protocole.** Par rapport à la V1.3, une seule chose change : la façon de choisir les 5 passages donnés au LLM. Avant, c'étaient les 5 premiers du reranker. Maintenant, ce sont les 5 premiers du classement combiné. Les modèles, la consigne et les questions restent les mêmes. L'effet est mesuré en trois étapes :
+
+1. **La recherche seule**, sur les 112 questions difficiles, puis sur les 50 questions de validation.
+2. **Les réponses du LLM** (expérience 8, plus bas), sur les 50 questions de validation et les 24 questions sur une autre marque. La règle était fixée avant : garder la fusion seulement si elle n'ajoute aucune réponse fausse sur la validation et si les 10 pièges restent réussis.
+3. **La version gardée**, une seule fois, sur les 30 questions du jeu de test.
+
+**5. Le résultat.** La recherche place mieux le bon passage :
+
+| 112 questions difficiles | V1.3 | V1.4 |
+|---|---|---|
+| Recall@5 | 104 sur 112 (93 %) | **106 sur 112 (95 %)** |
+| MRR | 0,74 | **0,85** |
+
+Le LLM donne aussi plus de réponses justes et moins de réponses fausses. Ce tableau réunit les trois jeux posés au LLM, sans les pièges :
+
+| Questions posées au LLM | Nombre | Justes, V1.3 | Justes, V1.4 | Fausses, V1.3 | Fausses, V1.4 |
+|---|---|---|---|---|---|
+| Validation | 40 | 37 | 37 | 1 | **0** |
+| Autre marque que celle du document | 24 | 19 | **22** | 2 | **0** |
+| Test | 24 | 23 | 23 | **0** | 1 |
+| **Total** | **88** | **79** | **82** | **3** | **1** |
+
+Les autres réponses sont incomplètes, ou disent à tort que l'information manque.
+
+### Toutes les expériences sur les réponses
+
+Ce tableau réunit les huit expériences qui ont mesuré les réponses du LLM. Elles portent sur le choix du LLM, sa consigne (*prompt engineering*), la question qu'il reçoit et les passages qu'on lui donne. Chacune change un seul élément, en gras. Les expériences 1 à 4 partent de la V1.1. La 5 part de la V1.2, puis la 6, la 7 et la 8 ajoutent chacune un changement à la précédente. Résultats sur la validation (50 questions) :
+
+| Expérience | LLM | Consigne (prompt) | Molécule ajoutée | Choix des 5 passages | Justes (sur 40) | Fausses | Pièges (sur 10) | Décision |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Référence (V1.1) | 3B | V1.1 | non | reranker | 33 | 2 | 9 | point de départ |
+| 1 | 3B | **réécrite, avec 5 règles nouvelles** | non | reranker | 35 | 2 | 7 | rejetée : invente plus |
+| 2 | 3B | **V1.1 + commencer par la conclusion** | non | reranker | 33 | 2 | 8 | rejetée : aucun gain |
+| 3 | **8B** | V1.1 | non | reranker | **37** | **1** | **10** | **gardée : c'est la V1.2** |
+| 4 | **14B** | V1.1 | non | reranker | 35 | 1 | 10 | rejetée : pas mieux que le 8B, et plus lourd |
+| 5 | 8B | V1.1 | **pour la recherche** | reranker | 36 | 2 | 10 | rejetée : une réponse fausse de plus |
+| 6 | 8B | V1.1 | **pour la recherche et le LLM** | reranker | 37 | 2 | 9 | rejetée : un piège raté |
+| 7 | 8B | **V1.1 + prévenir si la marque manque** | pour la recherche et le LLM | reranker | **37** | **1** | **10** | **gardée : c'est la V1.3** |
+| 8 | 8B | V1.1 + prévenir si la marque manque | pour la recherche et le LLM | **fusion harrier + reranker** | **37** | **0** | **10** | **gardée : c'est la V1.4** |
 
 Tous les LLM sont des Ministral 3.
 
@@ -151,8 +197,9 @@ Tous les LLM sont des Ministral 3.
 
 ### Ce qui reste à améliorer
 
-- **Le classement des passages.** Sur les 8 questions difficiles encore ratées, le bon passage est toujours dans les 20 candidats, mais le reranker le place après la 5e place.
-- **Les limites et les exceptions.** Le LLM trouve le bon passage, mais le lit parfois mal. L'erreur la plus grave de la validation : il écrit que Dafalgan codéine est contre-indiqué pendant l'allaitement « sauf » chez les métaboliseurs ultra-rapides, alors que ces patientes sont les plus à risque.
+- **Les nombres, les limites et les exceptions.** C'est le point faible principal. Le LLM a le bon passage, mais compare parfois mal un nombre à une limite, ou lit la mauvaise ligne d'un tableau. Dans le cas de l'allopurinol, l'erreur serait dangereuse.
+- **Les cas que le document ne couvre pas.** Le LLM étend parfois un conseil à une situation dont le passage ne parle pas, au lieu de le signaler.
+- **Le classement des passages.** Il reste 6 questions difficiles sur 112 où le bon passage n'est pas dans les 5 premiers.
 - **L'avertissement sur la marque.** Il n'apparaît pas à chaque fois.
 
 **Limites :** les jeux de questions sont petits : sur le test, une seule réponse différente change le résultat de 4 points. Les chiffres de validation sont un peu optimistes, car les choix ont été faits sur ces questions : ceux du test sont les plus fiables. De plus, les questions n'ont pas été écrites par un professionnel de santé.
@@ -238,11 +285,11 @@ tests/             même organisation que src/
 - [x] **V1.1 :** reranker, pour trouver plus souvent le bon passage
 - [x] **V1.2 :** LLM plus grand, choisi par des expériences et confirmé sur un jeu de test
 - [x] **V1.3 :** noms de marque reliés à leur molécule
+- [x] **V1.4 :** classements de harrier et du reranker combinés
 
 **Améliorations prévues :**
 
-- [ ] Meilleur classement des passages par le reranker
-- [ ] Fine-tuning avec LoRA, pour mieux lire les limites et les exceptions
+- [ ] Fine-tuning avec LoRA, pour mieux lire les nombres, les limites et les exceptions
 - [ ] Démo en ligne : API et interface React
 
 ## Données

@@ -5,7 +5,11 @@ import pytest
 from qdrant_client import models
 
 from rag_medicaments.recherche import reranking
-from rag_medicaments.recherche.reranking import reclasser_passages, trouver_passages
+from rag_medicaments.recherche.reranking import (
+    fusionner_classements,
+    reclasser_passages,
+    trouver_passages,
+)
 
 
 class FauxReranker:
@@ -17,10 +21,10 @@ class FauxReranker:
         return np.array([float(texte.split()[-1]) for _, texte in paires])
 
 
-def creer_passage(nom: str, score: float) -> models.ScoredPoint:
+def creer_passage(nom: str, score: float, id: int = 0) -> models.ScoredPoint:
     """Crée un passage auquel le faux reranker donnera ce score."""
     fiche = {"id": nom, "contexte": f"{nom} > 4.2", "texte": f"note {score}"}
-    return models.ScoredPoint(id=0, version=0, score=0.5, payload=fiche)
+    return models.ScoredPoint(id=id, version=0, score=0.5, payload=fiche)
 
 
 def test_reclasser_passages_met_le_meilleur_score_en_premier():
@@ -74,25 +78,42 @@ def test_reclasser_passages_remplace_le_score_sans_toucher_aux_passages_recus():
     assert passage.score == 0.5
 
 
-def test_trouver_passages_trie_20_candidats_et_en_garde_5(
+def test_fusionner_classements_prefere_un_passage_bien_place_partout():
+    """Être 2e chez les deux vaut mieux qu'être 1er puis dernier."""
+    a, b, c, d = (creer_passage(nom, 0, id) for id, nom in enumerate("abcd"))
+
+    resultats = fusionner_classements([[a, b, c, d], [d, b, c, a]])
+
+    assert [r.payload["id"] for r in resultats] == ["b", "a", "d", "c"]
+
+
+def test_fusionner_classements_respecte_la_limite_et_donne_le_total():
+    """Le score renvoyé est le total des points, sans changer les originaux."""
+    a, b = creer_passage("a", 0, 1), creer_passage("b", 0, 2)
+
+    (premier,) = fusionner_classements([[a, b], [a, b]], limite=1)
+
+    assert premier.payload["id"] == "a"
+    assert premier.score == pytest.approx(2 / 61)
+    assert a.score == 0.5
+
+
+def test_trouver_passages_combine_les_20_candidats_et_en_garde_5(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    """Le bon passage est sauvé même si harrier l'avait mis en dernier."""
+    """Le bon passage, 1er chez harrier mais 6e chez bge, n'est plus perdu."""
 
     def fausse_recherche(client, modele, question, limite):
-        return [creer_passage(f"passage {n}", n) for n in range(limite)]
+        autres = [creer_passage(f"passage {n}", n, n) for n in range(1, limite)]
+        # Cinq passages, de 15 à 19, ont une meilleure note
+        return [creer_passage("bon", 14.5, 0), *autres]
 
     monkeypatch.setattr(reranking, "chercher_passages", fausse_recherche)
 
     resultats = trouver_passages(None, None, FauxReranker(), {}, "Quelle dose ?")
 
-    assert [r.payload["id"] for r in resultats] == [
-        "passage 19",
-        "passage 18",
-        "passage 17",
-        "passage 16",
-        "passage 15",
-    ]
+    assert len(resultats) == 5
+    assert resultats[0].payload["id"] == "bon"
 
 
 def test_trouver_passages_complete_la_question_pour_harrier_et_pour_bge(

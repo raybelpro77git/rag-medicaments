@@ -14,6 +14,10 @@ VERSION_RERANKER = "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e"
 # assez peu pour rester rapide
 NOMBRE_CANDIDATS = 20
 
+# Réduit l'écart entre les premières places : un seul classement ne peut pas
+# imposer son choix. 60 est la valeur habituelle de la méthode
+CONSTANTE_RRF = 60
+
 # Paires traitées en même temps par la carte graphique (8 Go)
 BATCH_SIZE = 8
 
@@ -79,6 +83,40 @@ def reclasser_passages(
     ]
 
 
+def fusionner_classements(
+    classements: list[list[models.ScoredPoint]], limite: int = NOMBRE_PASSAGES
+) -> list[models.ScoredPoint]:
+    """Combine plusieurs classements des mêmes passages en un seul.
+
+    Méthode RRF (Reciprocal Rank Fusion) : dans chaque classement, un passage
+    gagne 1 / (60 + sa place). Seules les places comptent, car les scores de
+    harrier et de bge ne sont pas comparables.
+
+    Args:
+        classements: Listes de passages, du meilleur au moins bon.
+        limite: Nombre de passages à garder.
+
+    Returns:
+        Les passages qui ont le plus de points. Leur « score » est ce total. À
+        égalité, l'ordre du premier classement est gardé.
+    """
+    points: dict[int | str, float] = {}
+    passages: dict[int | str, models.ScoredPoint] = {}
+
+    for classement in classements:
+        for place, passage in enumerate(classement, start=1):
+            gain = 1 / (CONSTANTE_RRF + place)
+            points[passage.id] = points.get(passage.id, 0) + gain
+            passages[passage.id] = passage
+
+    # sorted garde l'ordre d'arrivée des passages à égalité
+    meilleurs = sorted(points, key=points.get, reverse=True)[:limite]
+    return [
+        passages[identifiant].model_copy(update={"score": points[identifiant]})
+        for identifiant in meilleurs
+    ]
+
+
 def trouver_passages(
     client: QdrantClient,
     modele: SentenceTransformer,
@@ -86,7 +124,7 @@ def trouver_passages(
     marques: dict[str, str],
     question: str,
 ) -> list[models.ScoredPoint]:
-    """Trouve les passages à donner au LLM : harrier cherche, puis bge trie.
+    """Trouve les passages à donner au LLM : harrier cherche, bge trie, puis on combine.
 
     Le RAG et l'évaluation passent tous les deux par cette fonction : on mesure
     ainsi exactement la recherche qui est utilisée.
@@ -107,4 +145,8 @@ def trouver_passages(
     # harrier et bge lisent la même question complétée
     completee = ajouter_molecules(question, marques)
     candidats = chercher_passages(client, modele, completee, limite=NOMBRE_CANDIDATS)
-    return reclasser_passages(reranker, completee, candidats)
+    # Tous les candidats : le bon passage peut être loin chez bge et 1er chez harrier
+    reclasses = reclasser_passages(
+        reranker, completee, candidats, limite=NOMBRE_CANDIDATS
+    )
+    return fusionner_classements([candidats, reclasses])
