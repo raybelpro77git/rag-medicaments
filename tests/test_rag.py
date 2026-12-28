@@ -82,3 +82,19 @@ def test_repondre_donne_au_llm_la_question_et_les_passages_trouves(
 
     assert "[1] DOLIPRANE > 4.3\nInsuffisance hépatique sévère." in ollama.prompt
     assert ollama.prompt.endswith("Question : Et le foie ?")
+
+
+def test_repondre_donne_au_llm_la_molecule_de_la_marque(client_qdrant: QdrantClient):
+    """Le LLM doit pouvoir relier la marque aux passages sur la molécule."""
+    ollama = FauxOllama()
+
+    repondre(
+        client_qdrant,
+        FauxModele(),
+        FauxReranker(),
+        {"plavix": "clopidogrel"},
+        ollama,
+        "Garder le Plavix ?",
+    )
+
+    assert ollama.prompt.endswith("Question : Garder le Plavix (clopidogrel) ?")

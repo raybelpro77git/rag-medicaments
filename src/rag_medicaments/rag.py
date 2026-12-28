@@ -7,6 +7,7 @@ from qdrant_client import QdrantClient, models
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
 from rag_medicaments.generation.reponse import generer_reponse
+from rag_medicaments.recherche.marques import ajouter_molecules
 from rag_medicaments.recherche.reranking import trouver_passages
 
 
@@ -33,6 +34,9 @@ def repondre(
 ) -> Reponse:
     """Cherche les passages utiles, puis fait rédiger la réponse par le LLM.
 
+    Le LLM lit la question complétée avec les molécules : sans elles, il ne sait
+    pas toujours qu'un passage sur le clopidogrel répond à une question sur Plavix.
+
     Args:
         client_qdrant: Connexion à Qdrant, avec la collection déjà remplie.
         modele: Modèle d'embeddings renvoyé par charger_modele.
@@ -45,6 +49,7 @@ def repondre(
         La réponse et les passages qui ont servi à l'écrire.
     """
     passages = trouver_passages(client_qdrant, modele, reranker, marques, question)
-    texte = generer_reponse(client_ollama, question, passages)
+    completee = ajouter_molecules(question, marques)
+    texte = generer_reponse(client_ollama, completee, passages)
 
     return Reponse(texte=texte, passages=passages)

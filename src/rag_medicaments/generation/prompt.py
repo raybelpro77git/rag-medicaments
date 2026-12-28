@@ -2,11 +2,14 @@
 
 from qdrant_client import models
 
-# Consigne envoyée à part, avant le message de l'utilisateur (rôle « system »)
+# Consigne envoyée à part, avant le message de l'utilisateur (rôle « system »).
+# Une barre oblique inverse en fin de ligne continue la même règle
 CONSIGNE_REPONSE = """\
 Tu aides un professionnel de santé à trouver une information dans les RCP.
 - Réponds seulement à partir des passages fournis, jamais de mémoire.
 - Vérifie que le passage parle bien du médicament de la question.
+- Si la marque de la question n'est pas dans les passages, mais que sa molécule y est, \
+dis-le d'abord, puis réponds en nommant le médicament du passage.
 - Si la réponse n'est pas dans les passages, dis-le et ne propose rien d'autre.
 - Réponds en une à trois phrases, avec le numéro du passage utilisé, comme [2]."""
 
