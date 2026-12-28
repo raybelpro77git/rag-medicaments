@@ -5,7 +5,7 @@ from qdrant_client import models
 
 from rag_medicaments.generation.prompt import CONSIGNE_REPONSE, construire_prompt
 
-MODELE_LLM = "ministral-3:3b"
+MODELE_LLM = "ministral-3:8b"
 
 # 0 : toujours le token le plus probable, donc la même réponse à chaque fois
 TEMPERATURE = 0
@@ -16,7 +16,10 @@ LONGUEUR_CONTEXTE = 8192
 
 
 def generer_reponse(
-    client: Client, question: str, passages: list[models.ScoredPoint]
+    client: Client,
+    question: str,
+    passages: list[models.ScoredPoint],
+    modele_llm: str = MODELE_LLM,
 ) -> str:
     """Fait rédiger la réponse par le LLM, à partir des passages trouvés.
 
@@ -24,6 +27,7 @@ def generer_reponse(
         client: Connexion à Ollama, qui doit être lancé sur l'ordinateur.
         question: Question posée par l'utilisateur.
         passages: Passages renvoyés par trouver_passages.
+        modele_llm: Nom du modèle dans Ollama, à changer pour comparer des LLM.
 
     Returns:
         Le texte de la réponse.
@@ -42,7 +46,7 @@ def generer_reponse(
     }
 
     resultat = client.chat(
-        model=MODELE_LLM,
+        model=modele_llm,
         messages=messages,
         options=options,
     )
