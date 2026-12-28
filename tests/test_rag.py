@@ -17,21 +17,21 @@ QUESTION = "Et le foie ?"
 
 
 class FauxModele:
-    """Remplace harrier : la question ressemble surtout au premier passage."""
+    """Remplace harrier : la question ressemble surtout au deuxième passage."""
 
     def encode(self, texte: str, prompt_name: str | None = None) -> np.ndarray:
         """Renvoie toujours le même vecteur."""
         vecteur = np.zeros(TAILLE_VECTEUR, dtype=np.float32)
-        vecteur[:2] = [0.8, 0.6]
+        vecteur[:2] = [0.6, 0.8]
         return vecteur
 
 
 class FauxReranker:
-    """Remplace bge : inverse l'ordre de harrier, pour voir s'il est utilisé."""
+    """Remplace bge : garde l'ordre de harrier."""
 
     def predict(self, paires: list[tuple[str, str]], **options) -> np.ndarray:
-        """Donne le meilleur score au dernier passage."""
-        return np.arange(len(paires))
+        """Donne le meilleur score au premier passage."""
+        return -np.arange(len(paires))
 
 
 class FauxOllama:
@@ -59,7 +59,7 @@ def client_qdrant() -> QdrantClient:
 
 
 def test_repondre_renvoie_le_texte_et_les_passages(client_qdrant: QdrantClient):
-    """Les passages accompagnent la réponse, dans l'ordre du reranker."""
+    """Les passages accompagnent la réponse, dans l'ordre de la recherche."""
     reponse = repondre(
         client_qdrant, FauxModele(), FauxReranker(), {}, FauxOllama(), QUESTION
     )
