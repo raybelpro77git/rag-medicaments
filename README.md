@@ -4,9 +4,9 @@ Un système de questions-réponses pour les professionnels de santé, fondé sur
 
 Il cherche les passages utiles, rédige une réponse courte à partir d'eux, et renvoie ces passages pour que chaque réponse puisse être vérifiée.
 
-> **Version 1.** Le système fonctionne de bout en bout et ses résultats sont mesurés. Il va encore évoluer : les améliorations déjà prévues sont dans [Prochaines versions](#prochaines-versions), et chacune sera comparée aux résultats de cette V1.
+> **Version 1.1.** Le système fonctionne de bout en bout et ses résultats sont mesurés. Cette version ajoute un reranker, qui trie les passages trouvés. Le projet va encore évoluer : les améliorations prévues sont dans [Versions](#versions), et chacune est comparée à la précédente.
 
-> **Projet d'apprentissage et de démonstration.** Ce n'est pas un dispositif médical. Aucun professionnel de santé n'a validé les réponses, et certaines sont fausses (voir [Résultats de la V1](#résultats-de-la-v1)).
+> **Projet d'apprentissage et de démonstration.** Ce n'est pas un dispositif médical. Aucun professionnel de santé n'a validé les réponses, et certaines sont fausses (voir [Résultats](#résultats)).
 
 ## Exemple
 
@@ -35,9 +35,10 @@ flowchart LR
     C --> D[Embeddings<br/>harrier 0.6b]
     D --> E[(Qdrant)]
     Q[Question] --> V[Embedding<br/>harrier 0.6b<br/>+ consigne de recherche]
-    V --> F[Recherche sémantique<br/>5 passages]
+    V --> F[Recherche sémantique<br/>20 passages]
     E --> F
-    F --> G[Prompt<br/>consigne du LLM + passages + question]
+    F --> T[Reranker<br/>bge-reranker-v2-m3<br/>garde les 5 meilleurs]
+    T --> G[Prompt<br/>consigne du LLM + passages + question]
     G --> H[Ministral 3 3B<br/>Ollama]
     H --> R[Réponse + passages]
 ```
@@ -45,6 +46,7 @@ flowchart LR
 - **Périmètre :** 100 médicaments parmi les plus délivrés, un par molécule, et 5 sections de leur RCP : posologie, contre-indications, interactions, grossesse et allaitement, effets indésirables.
 - **Découpage :** il suit les titres des documents. Chaque passage garde le nom du médicament et les titres de sa section.
 - **Consigne de recherche :** harrier reçoit la question avec une consigne courte, qui lui demande de trouver les passages qui y répondent. Les passages, eux, sont transformés sans consigne, comme le modèle a été entraîné.
+- **Reranker :** harrier compare des vecteurs calculés séparément, ce qui est rapide mais approximatif. Le reranker relit ensuite les 20 passages, chacun avec la question, et garde les 5 qui y répondent le mieux.
 - **Consigne du LLM :** répondre seulement à partir des passages, vérifier le nom du médicament, et dire quand l'information manque.
 
 ## Outils
@@ -52,37 +54,42 @@ flowchart LR
 | Rôle | Outil |
 |---|---|
 | Embeddings | [harrier-oss-v1-0.6b](https://huggingface.co/microsoft/harrier-oss-v1-0.6b), sentence-transformers, PyTorch |
+| Reranker | [bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (cross-encoder), sentence-transformers |
 | Base vectorielle | Qdrant (mode local, similarité cosinus) |
 | LLM | [Ministral 3 3B Instruct](https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512), quantifié (Q4_K_M), Ollama |
 | Préparation des données | pandas, Beautiful Soup |
-| Qualité du code | pytest (119 tests), Ruff, uv |
+| Qualité du code | pytest (125 tests), Ruff, uv |
 
 Tout tourne en local, sur une carte graphique de 8 Go.
 
-## Résultats de la V1
+## Résultats
 
 Mesurés sur un jeu d'évaluation écrit pour le projet : 40 questions dont la réponse est connue, et 10 questions pièges dont la réponse n'est pas dans les documents. Les questions ont été écrites avant de lancer la recherche.
 
-| Question posée | Mesure | Résultat |
-|---|---|---|
-| Le bon passage est-il trouvé ? | Recall@5 | **90 %** |
-| Est-il bien placé ? | MRR | **0,78** |
-| La réponse est-elle juste ? | Réponses justes | **80 %** (32 sur 40) |
-| Est-elle fausse ? | Réponses fausses | **10 %** (4 sur 40) |
-| Sait-il dire qu'il ne sait pas ? | Pièges bien refusés | **9 sur 10** |
+| Question posée | Mesure | V1 | V1.1 (reranker) |
+|---|---|---|---|
+| Le bon passage est-il trouvé ? | Recall@5 | 90 % | **98 %** (39 sur 40) |
+| Est-il bien placé ? | MRR | 0,78 | **0,83** |
+| La réponse est-elle juste ? | Réponses justes | 80 % (32 sur 40) | **82,5 %** (33 sur 40) |
+| Est-elle fausse ? | Réponses fausses | 10 % (4 sur 40) | **5 %** (2 sur 40) |
+| Sait-il dire qu'il ne sait pas ? | Pièges bien refusés | 9 sur 10 | 9 sur 10 |
 
-Les 4 autres réponses sont incomplètes, ou disent que l'information manque. Les réponses ont été comparées aux passages par une approche mixte : jugement humain et *LLM-as-a-judge*.
+Les autres réponses sont incomplètes, ou disent que l'information manque. Les réponses ont été comparées aux passages par une approche mixte : jugement humain et *LLM-as-a-judge*.
 
-**D'où viennent les erreurs ?**
+**Ce que le reranker change :** il retrouve les 4 bons passages que la V1 ratait, surtout pour les contre-indications et les effets indésirables. Il est en revanche moins bon sur les interactions entre médicaments, où il perd un passage.
+
+**D'où viennent les erreurs de la V1.1 ?**
 
 | | Réponse juste | Pas juste |
 |---|---|---|
-| Bon passage trouvé | 31 | 5 (erreurs du LLM) |
-| Bon passage absent | 1 | 3 (erreurs de la recherche) |
+| Bon passage trouvé | 33 | 6 (erreurs du LLM) |
+| Bon passage absent | 0 | 1 (erreur de la recherche) |
 
-Le LLM se trompe surtout en lisant les seuils. Par exemple, pour une clairance de la créatinine de 5 mL/min, il a utilisé la ligne « 10-50 mL/min » au lieu de « <10 mL/min ».
+La recherche n'est donc plus le problème principal : la prochaine étape est d'aider le LLM à mieux lire les passages.
 
-**Limites :** le jeu d'évaluation est petit : avec 40 questions, une seule réponse différente change le résultat de 2,5 points. Un petit écart entre deux versions peut donc être dû au hasard. De plus, les questions n'ont pas été écrites par un professionnel de santé.
+Le LLM lit parfois mal un seuil, ou se contredit dans sa réponse. Par exemple, pour une clairance de la créatinine de 5 mL/min, il a utilisé la ligne « 10-50 mL/min » au lieu de « <10 mL/min ».
+
+**Limites :** le jeu d'évaluation est petit : avec 40 questions, une seule réponse différente change le résultat de 2,5 points. Un petit écart entre deux versions peut donc être dû au hasard. Le reranker a aussi été choisi sur ces mêmes questions, ce qui peut l'avantager un peu. De plus, elles n'ont pas été écrites par un professionnel de santé.
 
 ## Installation
 
@@ -139,7 +146,7 @@ src/rag_medicaments/
 ├── rcp/           extraction et nettoyage des documents
 ├── passages/      découpage
 ├── vecteurs/      embeddings et index Qdrant
-├── recherche/     recherche sémantique
+├── recherche/     recherche sémantique et reranker
 ├── generation/    prompt et appel au LLM
 ├── evaluation/    mesures et collecte des réponses
 ├── rag.py         le système complet
@@ -148,17 +155,15 @@ data/evaluation/   questions, réponses et verdicts
 tests/             même organisation que src/
 ```
 
-## Prochaines versions
+## Versions
 
-**V1, terminée :**
-
-- [x] Recherche sémantique, évaluée
-- [x] Réponses rédigées par un LLM local, évaluées
+- [x] **V1 :** recherche sémantique et réponses rédigées par un LLM local, évaluées
+- [x] **V1.1 :** reranker, pour trouver plus souvent le bon passage
 
 **Améliorations prévues :**
 
 - [ ] Meilleure consigne et meilleure présentation des tableaux, pour réduire les erreurs de lecture du LLM
-- [ ] Reranker et recherche hybride, pour trouver plus souvent le bon passage
+- [ ] Recherche hybride, par le sens et par les mots exacts
 - [ ] Fine-tuning avec LoRA
 - [ ] Démo en ligne : API et interface React
 
