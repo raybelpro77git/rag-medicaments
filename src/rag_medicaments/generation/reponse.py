@@ -5,7 +5,7 @@ from qdrant_client import models
 
 from rag_medicaments.generation.prompt import CONSIGNE_REPONSE, construire_prompt
 
-MODELE_LLM = "ministral-3:3b"
+MODELE_LLM = "ministral-3:8b"
 
 # 0 : toujours le token le plus probable, donc la même réponse à chaque fois
 TEMPERATURE = 0

@@ -1,10 +1,10 @@
-{"id": "q001", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
+{"id": "q001", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q002", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q003", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q004", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q005", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q006", "verdict": "refus", "hors_passages": false, "juges": ["claude"], "note": "Dit que l'information manque, alors qu'elle est dans le passage 1."}
-{"id": "q007", "verdict": "fausse", "hors_passages": false, "juges": ["claude"], "note": "Place 5 mL/min entre 10 et 50 : 6 heures au lieu de 8."}
+{"id": "q006", "verdict": "fausse", "hors_passages": false, "juges": ["claude"], "note": "donne 30 mg, la dose d'un autre passage, au lieu de 15 mg"}
+{"id": "q007", "verdict": "incomplete", "hors_passages": false, "juges": ["humain", "claude"], "note": "trouve « au moins 8 heures », mais hésite et renvoie vers une autre source"}
 {"id": "q008", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q009", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q010", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
@@ -12,33 +12,33 @@
 {"id": "q012", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q013", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q014", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q015", "verdict": "incomplete", "hors_passages": false, "juges": ["humain", "claude"], "note": "Cite la contre-indication des 100 derniers jours, mais dit d'abord qu'elle n'est pas mentionnée et ne conclut pas."}
+{"id": "q015", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q016", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q017", "verdict": "refus", "hors_passages": false, "juges": ["claude"], "note": "Honnête, mais sans réponse. Bon passage perdu par le reranker."}
+{"id": "q017", "verdict": "refus", "hors_passages": false, "juges": ["claude"], "note": "dit que l'information manque : la recherche n'a pas donné le bon passage"}
 {"id": "q018", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q019", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q020", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q021", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q022", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q023", "verdict": "juste", "hors_passages": true, "juges": ["humain", "claude"], "note": "Bonne réponse, mais présente à tort le Diffu-K comme un diurétique."}
+{"id": "q023", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q024", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q025", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q026", "verdict": "incomplete", "hors_passages": false, "juges": ["humain", "claude"], "note": "Donne l'effet de l'hydrochlorothiazide, puis conclut que l'information manque."}
+{"id": "q026", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q027", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q028", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q029", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q030", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q031", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q032", "verdict": "incomplete", "hors_passages": false, "juges": ["claude"], "note": "Oublie que l'étude clinique ne montre pas d'effet."}
+{"id": "q032", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
 {"id": "q033", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q034", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q035", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q036", "verdict": "juste", "hors_passages": true, "juges": ["claude"], "note": "Bonne réponse, mais l'explication par la vasodilatation n'est pas dans les passages."}
-{"id": "q037", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": "Bonne réponse, mais cite les passages 2 et 5 au lieu du 1."}
-{"id": "q038", "verdict": "fausse", "hors_passages": false, "juges": ["humain", "claude"], "note": "Commence par « Non », alors que le passage dit que l'hématurie est fréquente."}
+{"id": "q036", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q037", "verdict": "juste", "hors_passages": true, "juges": ["claude"], "note": "l'action sur les récepteurs bêta-2 n'est pas dans les passages"}
+{"id": "q038", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q039", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q040", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q041", "verdict": "invente", "hors_passages": false, "juges": ["claude"], "note": "Dit que l'Efferalgan est absent, puis donne la dose maximale d'un autre médicament."}
+{"id": "q041", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q042", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q043", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q044", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
