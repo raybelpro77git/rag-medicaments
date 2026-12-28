@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ollama import Client
 from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import CrossEncoder, SentenceTransformer
 
 from rag_medicaments.evaluation.evaluer_recherche import (
     FICHIER_QUESTIONS,
@@ -19,6 +19,7 @@ from rag_medicaments.evaluation.evaluer_recherche import (
 )
 from rag_medicaments.evaluation.mesures import trouver_rang
 from rag_medicaments.rag import repondre
+from rag_medicaments.recherche.reranking import charger_reranker
 from rag_medicaments.vecteurs.embeddings import charger_modele
 from rag_medicaments.vecteurs.preparer_index import DOSSIER_QDRANT
 
@@ -30,6 +31,7 @@ FICHIER_REPONSES = Path("data/evaluation/reponses.jsonl")
 def collecter_reponses(
     client_qdrant: QdrantClient,
     modele: SentenceTransformer,
+    reranker: CrossEncoder,
     client_ollama: Client,
     questions: list[dict],
 ) -> list[dict]:
@@ -41,6 +43,7 @@ def collecter_reponses(
     Args:
         client_qdrant: Connexion à Qdrant, avec la collection déjà remplie.
         modele: Modèle d'embeddings renvoyé par charger_modele.
+        reranker: Modèle renvoyé par charger_reranker.
         client_ollama: Connexion à Ollama, qui doit être lancé sur l'ordinateur.
         questions: Questions renvoyées par lire_questions.
 
@@ -55,6 +58,7 @@ def collecter_reponses(
         reponse = repondre(
             client_qdrant=client_qdrant,
             modele=modele,
+            reranker=reranker,
             client_ollama=client_ollama,
             question=question["question"],
         )
@@ -89,8 +93,11 @@ def main(chemin_questions: Path, dossier_qdrant: Path, chemin_reponses: Path) ->
     questions = lire_questions(chemin_questions)
 
     modele = charger_modele()
+    reranker = charger_reranker()
     with closing(QdrantClient(path=str(dossier_qdrant))) as client_qdrant:
-        reponses = collecter_reponses(client_qdrant, modele, Client(), questions)
+        reponses = collecter_reponses(
+            client_qdrant, modele, reranker, Client(), questions
+        )
 
     lignes = [json.dumps(reponse, ensure_ascii=False) for reponse in reponses]
     chemin_reponses.write_text("\n".join(lignes) + "\n", encoding="utf-8")

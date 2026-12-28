@@ -23,7 +23,7 @@ def generer_reponse(
     Args:
         client: Connexion à Ollama, qui doit être lancé sur l'ordinateur.
         question: Question posée par l'utilisateur.
-        passages: Passages renvoyés par chercher_passages.
+        passages: Passages renvoyés par trouver_passages.
 
     Returns:
         Le texte de la réponse.

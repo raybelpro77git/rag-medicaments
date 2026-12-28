@@ -4,10 +4,10 @@ from dataclasses import dataclass
 
 from ollama import Client
 from qdrant_client import QdrantClient, models
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import CrossEncoder, SentenceTransformer
 
 from rag_medicaments.generation.reponse import generer_reponse
-from rag_medicaments.recherche.semantique import chercher_passages
+from rag_medicaments.recherche.reranking import trouver_passages
 
 
 @dataclass
@@ -26,6 +26,7 @@ class Reponse:
 def repondre(
     client_qdrant: QdrantClient,
     modele: SentenceTransformer,
+    reranker: CrossEncoder,
     client_ollama: Client,
     question: str,
 ) -> Reponse:
@@ -34,13 +35,14 @@ def repondre(
     Args:
         client_qdrant: Connexion à Qdrant, avec la collection déjà remplie.
         modele: Modèle d'embeddings renvoyé par charger_modele.
+        reranker: Modèle renvoyé par charger_reranker.
         client_ollama: Connexion à Ollama, qui doit être lancé sur l'ordinateur.
         question: Question posée par l'utilisateur.
 
     Returns:
         La réponse et les passages qui ont servi à l'écrire.
     """
-    passages = chercher_passages(client_qdrant, modele, question)
+    passages = trouver_passages(client_qdrant, modele, reranker, question)
     texte = generer_reponse(client_ollama, question, passages)
 
     return Reponse(texte=texte, passages=passages)

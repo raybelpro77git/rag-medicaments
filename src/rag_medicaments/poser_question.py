@@ -13,6 +13,7 @@ from ollama import Client
 from qdrant_client import QdrantClient
 
 from rag_medicaments.rag import Reponse, repondre
+from rag_medicaments.recherche.reranking import charger_reranker
 from rag_medicaments.vecteurs.embeddings import charger_modele
 from rag_medicaments.vecteurs.preparer_index import DOSSIER_QDRANT
 
@@ -39,8 +40,9 @@ def main(question: str, dossier_qdrant: Path) -> None:
         dossier_qdrant: Dossier rempli par preparer_index.
     """
     modele = charger_modele()
+    reranker = charger_reranker()
     with closing(QdrantClient(path=str(dossier_qdrant))) as client_qdrant:
-        reponse = repondre(client_qdrant, modele, Client(), question)
+        reponse = repondre(client_qdrant, modele, reranker, Client(), question)
 
     afficher_reponse(reponse)
 
