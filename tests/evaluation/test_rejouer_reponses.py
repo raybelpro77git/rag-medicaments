@@ -88,6 +88,19 @@ def test_rejouer_reponses_ne_modifie_pas_les_fiches_recues():
     assert reponses == creer_reponses()
 
 
+def test_rejouer_reponses_retire_l_ancien_jugement():
+    """Le verdict d'un LLM ne doit pas être attribué à un autre."""
+    reponses = creer_reponses()
+    reponses[0]["verdict"] = "juste"
+    reponses[0]["hors_passages"] = False
+
+    nouvelles = rejouer_reponses(FauxOllama(), "autre", reponses, PASSAGES)
+
+    assert "verdict" not in nouvelles[0]
+    assert "hors_passages" not in nouvelles[0]
+    assert reponses[0]["verdict"] == "juste"
+
+
 def test_lire_passages_range_les_fiches_par_identifiant(tmp_path: Path):
     """On retrouve un passage directement avec son identifiant."""
     chemin = tmp_path / "passages.jsonl"

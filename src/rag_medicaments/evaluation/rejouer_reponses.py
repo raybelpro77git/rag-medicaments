@@ -5,6 +5,11 @@ graphique est libre pour un modèle plus gros.
 
 Usage, depuis la racine du projet, avec Ollama lancé :
     uv run python -m rag_medicaments.evaluation.rejouer_reponses ministral-3:8b llm_8b
+
+Pour un autre jeu de questions, donner le fichier de départ et le dossier :
+    uv run python -m rag_medicaments.evaluation.rejouer_reponses ministral-3:3b llm_3b
+        --reponses data/evaluation/test/llm_8b.jsonl
+        --dossier data/evaluation/test
 """
 
 import argparse
@@ -55,8 +60,8 @@ def rejouer_reponses(
         passages_par_id: Dictionnaire renvoyé par lire_passages.
 
     Returns:
-        Les mêmes fiches, avec la « reponse » du nouveau LLM. Les fiches reçues
-        ne sont pas modifiées.
+        Les mêmes fiches, avec la « reponse » du nouveau LLM et sans l'ancien
+        jugement. Les fiches reçues ne sont pas modifiées.
     """
     nouvelles = []
 
@@ -75,6 +80,9 @@ def rejouer_reponses(
 
         # Une nouvelle fiche, pour garder intactes les réponses de référence
         nouvelle_fiche = {**fiche, "reponse": reponse}
+        # Un ancien jugement ne vaut pas pour une nouvelle réponse
+        for cle in ("verdict", "hors_passages"):
+            nouvelle_fiche.pop(cle, None)
         nouvelles.append(nouvelle_fiche)
 
         logger.info("%d / %d", numero, len(reponses))
@@ -82,20 +90,22 @@ def rejouer_reponses(
     return nouvelles
 
 
-def main(modele_llm: str, nom: str) -> None:
-    """Relit les réponses de référence, les rejoue et écrit le résultat.
+def main(modele_llm: str, nom: str, chemin_reponses: Path, dossier: Path) -> None:
+    """Relit des réponses déjà collectées, les rejoue et écrit le résultat.
 
     Args:
         modele_llm: Nom du modèle dans Ollama.
         nom: Nom de l'expérience, utilisé pour le fichier à écrire.
+        chemin_reponses: Fichier JSONL d'où viennent les questions et les passages.
+        dossier: Dossier où ranger le résultat.
     """
-    reponses = lire_questions(FICHIER_REPONSES)
+    reponses = lire_questions(chemin_reponses)
     passages_par_id = lire_passages(FICHIER_PASSAGES)
 
     nouvelles = rejouer_reponses(Client(), modele_llm, reponses, passages_par_id)
 
-    DOSSIER_EXPERIENCES.mkdir(parents=True, exist_ok=True)
-    chemin = DOSSIER_EXPERIENCES / f"{nom}.jsonl"
+    dossier.mkdir(parents=True, exist_ok=True)
+    chemin = dossier / f"{nom}.jsonl"
     lignes = [json.dumps(fiche, ensure_ascii=False) for fiche in nouvelles]
     chemin.write_text("\n".join(lignes) + "\n", encoding="utf-8")
     logger.info("%d réponses écrites dans %s", len(nouvelles), chemin)
@@ -110,5 +120,29 @@ if __name__ == "__main__":
     analyseur = argparse.ArgumentParser(description="Rejoue les réponses.")
     analyseur.add_argument("modele_llm", help="nom du modèle dans Ollama")
     analyseur.add_argument("nom", help="nom de l'expérience")
+    analyseur.add_argument(
+        "--reponses",
+        type=Path,
+        default=FICHIER_REPONSES,
+        help="réponses à rejouer (par défaut : %(default)s)",
+    )
+    analyseur.add_argument(
+        "--dossier",
+        type=Path,
+        default=DOSSIER_EXPERIENCES,
+        help="dossier où ranger le résultat (par défaut : %(default)s)",
+    )
     arguments = analyseur.parse_args()
-    main(arguments.modele_llm, arguments.nom)
+
+    # Les résultats de deux jeux de questions ne doivent pas se mélanger
+    if (
+        arguments.reponses != FICHIER_REPONSES
+        and arguments.dossier == DOSSIER_EXPERIENCES
+    ):
+        analyseur.error("avec --reponses, donne aussi --dossier")
+
+    # Le fichier de départ contient les passages : il ne doit pas être remplacé
+    if arguments.dossier / f"{arguments.nom}.jsonl" == arguments.reponses:
+        analyseur.error("ce nom remplacerait le fichier de départ, choisis-en un autre")
+
+    main(arguments.modele_llm, arguments.nom, arguments.reponses, arguments.dossier)
