@@ -1,8 +1,8 @@
 """Test de la préparation du dictionnaire, des fichiers bruts au fichier JSON."""
 
-import json
 from pathlib import Path
 
+from rag_medicaments.recherche.marques import charger_marques
 from rag_medicaments.recherche.preparer_marques import preparer_marques
 
 
@@ -35,7 +35,7 @@ def test_preparer_marques_de_bout_en_bout(tmp_path: Path):
     preparer_marques(tmp_path, passages, sortie)
 
     # On relit le fichier écrit : c'est lui que la recherche utilisera
-    relu = json.loads(sortie.read_text(encoding="utf-8"))
+    relu = charger_marques(sortie)
     assert relu == {"plavix": "clopidogrel", "tegretol": "carbamazépine"}
     # Les accents restent lisibles, et les marques sont dans l'ordre alphabétique
     assert "carbamazépine" in sortie.read_text(encoding="utf-8")

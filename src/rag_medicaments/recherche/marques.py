@@ -3,8 +3,10 @@
 Un médecin dit souvent « Plavix », alors que la base contient « clopidogrel ».
 """
 
+import json
 import re
 import unicodedata
+from pathlib import Path
 
 import pandas as pd
 
@@ -108,6 +110,18 @@ def construire_dictionnaire(
     return dictionnaire
 
 
+def charger_marques(chemin: Path) -> dict[str, str]:
+    """Relit le dictionnaire des marques enregistré par preparer_marques.
+
+    Args:
+        chemin: Fichier JSON du dictionnaire.
+
+    Returns:
+        La molécule de chaque marque.
+    """
+    return json.loads(chemin.read_text(encoding="utf-8"))
+
+
 def ajouter_molecules(question: str, dictionnaire: dict[str, str]) -> str:
     """Écrit la molécule entre parenthèses après chaque marque de la question.
 
@@ -116,7 +130,7 @@ def ajouter_molecules(question: str, dictionnaire: dict[str, str]) -> str:
 
     Args:
         question: Question posée par l'utilisateur.
-        dictionnaire: Dictionnaire renvoyé par construire_dictionnaire.
+        dictionnaire: Dictionnaire renvoyé par charger_marques.
 
     Returns:
         La question complétée, par exemple « Garder le Plavix (clopidogrel) ? ».

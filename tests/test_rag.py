@@ -61,7 +61,7 @@ def client_qdrant() -> QdrantClient:
 def test_repondre_renvoie_le_texte_et_les_passages(client_qdrant: QdrantClient):
     """Les passages accompagnent la réponse, dans l'ordre du reranker."""
     reponse = repondre(
-        client_qdrant, FauxModele(), FauxReranker(), FauxOllama(), QUESTION
+        client_qdrant, FauxModele(), FauxReranker(), {}, FauxOllama(), QUESTION
     )
 
     assert isinstance(reponse, Reponse)
@@ -78,7 +78,7 @@ def test_repondre_donne_au_llm_la_question_et_les_passages_trouves(
     """Le LLM lit bien ce que la recherche a trouvé."""
     ollama = FauxOllama()
 
-    repondre(client_qdrant, FauxModele(), FauxReranker(), ollama, QUESTION)
+    repondre(client_qdrant, FauxModele(), FauxReranker(), {}, ollama, QUESTION)
 
     assert "[1] DOLIPRANE > 4.3\nInsuffisance hépatique sévère." in ollama.prompt
     assert ollama.prompt.endswith("Question : Et le foie ?")

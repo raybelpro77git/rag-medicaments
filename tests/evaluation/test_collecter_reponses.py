@@ -74,7 +74,7 @@ def client_qdrant() -> QdrantClient:
 def test_collecter_reponses_garde_de_quoi_juger(client_qdrant: QdrantClient):
     """Une fiche par question, avec la réponse, les passages et le rang."""
     fiches = collecter_reponses(
-        client_qdrant, FauxModele(), FauxReranker(), FauxOllama(), [NORMALE]
+        client_qdrant, FauxModele(), FauxReranker(), {}, FauxOllama(), [NORMALE]
     )
 
     assert fiches == [
@@ -90,7 +90,7 @@ def test_collecter_reponses_garde_de_quoi_juger(client_qdrant: QdrantClient):
 def test_collecter_reponses_pose_aussi_les_pieges(client_qdrant: QdrantClient):
     """Un piège a une réponse, mais pas de rang."""
     fiches = collecter_reponses(
-        client_qdrant, FauxModele(), FauxReranker(), FauxOllama(), [NORMALE, PIEGE]
+        client_qdrant, FauxModele(), FauxReranker(), {}, FauxOllama(), [NORMALE, PIEGE]
     )
 
     assert [fiche["id"] for fiche in fiches] == ["q001", "q002"]

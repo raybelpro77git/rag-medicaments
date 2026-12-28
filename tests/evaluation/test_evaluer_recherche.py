@@ -81,7 +81,7 @@ def client() -> QdrantClient:
 def test_evaluer_recherche_donne_le_rang_de_chaque_question(client: QdrantClient):
     """Une fiche par question, dans le même ordre, avec None si elle est ratée."""
     resultats = evaluer_recherche(
-        client, FauxModele(), FauxReranker(), [DOSE, FOIE, RATEE]
+        client, FauxModele(), FauxReranker(), {}, [DOSE, FOIE, RATEE]
     )
 
     assert resultats == [
@@ -93,7 +93,9 @@ def test_evaluer_recherche_donne_le_rang_de_chaque_question(client: QdrantClient
 
 def test_evaluer_recherche_ignore_les_pieges(client: QdrantClient):
     """Une question sans réponse attendue n'a pas de rang."""
-    resultats = evaluer_recherche(client, FauxModele(), FauxReranker(), [PIEGE, DOSE])
+    resultats = evaluer_recherche(
+        client, FauxModele(), FauxReranker(), {}, [PIEGE, DOSE]
+    )
 
     assert [resultat["id"] for resultat in resultats] == ["q001"]
 
@@ -102,7 +104,7 @@ def test_evaluer_recherche_garde_la_difficulte(client: QdrantClient):
     """Elle sert à savoir quelles questions une amélioration aide."""
     question = {**DOSE, "difficulte": "abréviation"}
 
-    resultats = evaluer_recherche(client, FauxModele(), FauxReranker(), [question])
+    resultats = evaluer_recherche(client, FauxModele(), FauxReranker(), {}, [question])
 
     assert resultats[0]["difficulte"] == "abréviation"
 

@@ -27,6 +27,7 @@ def repondre(
     client_qdrant: QdrantClient,
     modele: SentenceTransformer,
     reranker: CrossEncoder,
+    marques: dict[str, str],
     client_ollama: Client,
     question: str,
 ) -> Reponse:
@@ -36,13 +37,14 @@ def repondre(
         client_qdrant: Connexion à Qdrant, avec la collection déjà remplie.
         modele: Modèle d'embeddings renvoyé par charger_modele.
         reranker: Modèle renvoyé par charger_reranker.
+        marques: Dictionnaire renvoyé par charger_marques.
         client_ollama: Connexion à Ollama, qui doit être lancé sur l'ordinateur.
         question: Question posée par l'utilisateur.
 
     Returns:
         La réponse et les passages qui ont servi à l'écrire.
     """
-    passages = trouver_passages(client_qdrant, modele, reranker, question)
+    passages = trouver_passages(client_qdrant, modele, reranker, marques, question)
     texte = generer_reponse(client_ollama, question, passages)
 
     return Reponse(texte=texte, passages=passages)

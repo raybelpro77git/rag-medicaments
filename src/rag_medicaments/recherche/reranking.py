@@ -3,6 +3,7 @@
 from qdrant_client import QdrantClient, models
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
+from rag_medicaments.recherche.marques import ajouter_molecules
 from rag_medicaments.recherche.semantique import NOMBRE_PASSAGES, chercher_passages
 
 MODELE_RERANKER = "BAAI/bge-reranker-v2-m3"
@@ -82,6 +83,7 @@ def trouver_passages(
     client: QdrantClient,
     modele: SentenceTransformer,
     reranker: CrossEncoder,
+    marques: dict[str, str],
     question: str,
 ) -> list[models.ScoredPoint]:
     """Trouve les passages à donner au LLM : harrier cherche, puis bge trie.
@@ -89,14 +91,20 @@ def trouver_passages(
     Le RAG et l'évaluation passent tous les deux par cette fonction : on mesure
     ainsi exactement la recherche qui est utilisée.
 
+    La question est d'abord complétée avec la molécule de chaque marque : la base
+    contient « clopidogrel », mais pas toujours « Plavix ».
+
     Args:
         client: Connexion à Qdrant, avec la collection déjà remplie.
         modele: Modèle d'embeddings renvoyé par charger_modele.
         reranker: Modèle renvoyé par charger_reranker.
+        marques: Dictionnaire renvoyé par charger_marques.
         question: Question posée par l'utilisateur.
 
     Returns:
         Les meilleurs passages, du plus utile au moins utile.
     """
-    candidats = chercher_passages(client, modele, question, limite=NOMBRE_CANDIDATS)
-    return reclasser_passages(reranker, question, candidats)
+    # harrier et bge lisent la même question complétée
+    completee = ajouter_molecules(question, marques)
+    candidats = chercher_passages(client, modele, completee, limite=NOMBRE_CANDIDATS)
+    return reclasser_passages(reranker, completee, candidats)

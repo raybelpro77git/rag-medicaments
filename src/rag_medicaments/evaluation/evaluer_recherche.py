@@ -1,6 +1,6 @@
 """Mesure si la recherche trouve les bons passages pour le jeu de questions.
 
-Usage, depuis la racine du projet, après preparer_index :
+Usage, depuis la racine du projet, après preparer_index et preparer_marques :
     uv run python -m rag_medicaments.evaluation.evaluer_recherche
 
 Pour un autre jeu de questions :
@@ -18,6 +18,8 @@ from qdrant_client import QdrantClient
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
 from rag_medicaments.evaluation.mesures import calculer_scores, trouver_rang
+from rag_medicaments.recherche.marques import charger_marques
+from rag_medicaments.recherche.preparer_marques import FICHIER_MARQUES
 from rag_medicaments.recherche.reranking import charger_reranker, trouver_passages
 from rag_medicaments.vecteurs.embeddings import charger_modele
 from rag_medicaments.vecteurs.preparer_index import DOSSIER_QDRANT
@@ -44,6 +46,7 @@ def evaluer_recherche(
     client: QdrantClient,
     modele: SentenceTransformer,
     reranker: CrossEncoder,
+    marques: dict[str, str],
     questions: list[dict],
 ) -> list[dict]:
     """Cherche le rang du premier bon passage pour chaque question.
@@ -55,6 +58,7 @@ def evaluer_recherche(
         client: Connexion à Qdrant, avec la collection déjà remplie.
         modele: Modèle renvoyé par charger_modele.
         reranker: Modèle renvoyé par charger_reranker.
+        marques: Dictionnaire renvoyé par charger_marques.
         questions: Questions du jeu d'évaluation. Chacune a un « id », un
             « type », une « question », ses réponses « attendus » et parfois une
             « difficulte ».
@@ -73,7 +77,7 @@ def evaluer_recherche(
             continue
 
         texte = question["question"]
-        passages = trouver_passages(client, modele, reranker, question=texte)
+        passages = trouver_passages(client, modele, reranker, marques, question=texte)
         rang = trouver_rang(passages, attendus)
 
         # Les questions de validation n'ont pas de difficulté
@@ -118,19 +122,21 @@ def afficher_bilan(resultats: list[dict]) -> None:
             logger.info("Ratée : %s %s", resultat["id"], resultat["question"])
 
 
-def main(chemin_questions: Path, dossier_qdrant: Path) -> None:
+def main(chemin_questions: Path, dossier_qdrant: Path, chemin_marques: Path) -> None:
     """Lit les questions, interroge la recherche et affiche le bilan.
 
     Args:
         chemin_questions: Fichier JSONL du jeu d'évaluation.
         dossier_qdrant: Dossier rempli par preparer_index.
+        chemin_marques: Fichier JSON écrit par preparer_marques.
     """
     questions = lire_questions(chemin_questions)
 
     modele = charger_modele()
     reranker = charger_reranker()
+    marques = charger_marques(chemin_marques)
     with closing(QdrantClient(path=str(dossier_qdrant))) as client:
-        resultats = evaluer_recherche(client, modele, reranker, questions)
+        resultats = evaluer_recherche(client, modele, reranker, marques, questions)
     afficher_bilan(resultats)
 
 
@@ -150,4 +156,4 @@ if __name__ == "__main__":
     )
     arguments = analyseur.parse_args()
 
-    main(arguments.questions, DOSSIER_QDRANT)
+    main(arguments.questions, DOSSIER_QDRANT, FICHIER_MARQUES)
