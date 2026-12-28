@@ -14,12 +14,12 @@
 {"id": "q014", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q015", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
 {"id": "q016", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q017", "verdict": "refus", "hors_passages": false, "juges": ["claude"], "note": "dit que l'information manque : la recherche n'a pas donné le bon passage"}
+{"id": "q017", "verdict": "incomplete", "hors_passages": false, "juges": ["humain", "claude"], "note": "dit de ne pas commencer sans ajuster la lamotrigine ; le document dit d'éviter de commencer pendant cette période"}
 {"id": "q018", "verdict": "juste", "hors_passages": true, "juges": ["claude"], "note": "la surveillance clinique n'est pas dans les passages"}
 {"id": "q019", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q020", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q021", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q022", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q022", "verdict": "incomplete", "hors_passages": false, "juges": ["humain", "claude"], "note": "ajoute une phrase rassurante qui concerne un autre médicament, la sulfasalazine"}
 {"id": "q023", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
 {"id": "q024", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q025", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
@@ -27,7 +27,7 @@
 {"id": "q027", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q028", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q029", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q030", "verdict": "fausse", "hors_passages": false, "juges": ["humain", "claude"], "note": "invente une exception : contre-indiqué « sauf » chez les métaboliseurs ultra-rapides, les plus à risque"}
+{"id": "q030", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
 {"id": "q031", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q032", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
 {"id": "q033", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
