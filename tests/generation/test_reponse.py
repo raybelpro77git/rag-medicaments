@@ -61,3 +61,12 @@ def test_generer_reponse_utilise_nos_reglages():
         "temperature": TEMPERATURE,
         "num_ctx": LONGUEUR_CONTEXTE,
     }
+
+
+def test_generer_reponse_accepte_un_autre_modele():
+    """Les expériences comparent plusieurs LLM avec le même prompt."""
+    client = FauxClient()
+
+    generer_reponse(client, QUESTION, PASSAGES, modele_llm="ministral-3:8b")
+
+    assert client.modele == "ministral-3:8b"
