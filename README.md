@@ -4,7 +4,7 @@ Un système de questions-réponses pour les professionnels de santé, fondé sur
 
 Il cherche les passages utiles, rédige une réponse courte à partir d'eux, et renvoie ces passages pour que chaque réponse puisse être vérifiée.
 
-> **Version 1.1.** Le système fonctionne de bout en bout et ses résultats sont mesurés. Cette version ajoute un reranker, qui trie les passages trouvés. Le projet va encore évoluer : les améliorations prévues sont dans [Versions](#versions), et chacune est comparée à la précédente.
+> **Version 1.2.** Le système fonctionne de bout en bout et ses résultats sont mesurés, dont 92 % de réponses justes sur 24 questions neuves. Cette version utilise un LLM plus grand, choisi après quatre expériences. Le projet va encore évoluer : les améliorations prévues sont dans [Versions](#versions), et chacune est comparée à la précédente.
 
 > **Projet d'apprentissage et de démonstration.** Ce n'est pas un dispositif médical. Aucun professionnel de santé n'a validé les réponses, et certaines sont fausses (voir [Résultats](#résultats)).
 
@@ -12,7 +12,7 @@ Il cherche les passages utiles, rédige une réponse courte à partir d'eux, et 
 
 **Question :** Combien de comprimés de Spifen 400 peut-on prendre au maximum sur 24 heures ?
 
-**Réponse :** [1] Le passage indique que le maximum autorisé est de **3 comprimés de 400 mg par jour**, soit **1200 mg**.
+**Réponse :** La dose maximale de **SPIFEN 400 mg** sur 24 heures est de **3 comprimés** (soit **1200 mg**), comme indiqué dans le passage **[1]**.
 
 **Passage [1], trouvé par la recherche et donné au modèle :**
 
@@ -24,7 +24,7 @@ Il cherche les passages utiles, rédige une réponse courte à partir d'eux, et 
 
 Le numéro [1] dans la réponse renvoie à ce passage : on peut donc vérifier la dose dans le document officiel.
 
-Sans les passages, le même modèle prenait le Spifen (ibuprofène) pour du paracétamol et répondait 4000 mg.
+Sans les passages, le modèle de la V1 (Ministral 3 3B) prenait le Spifen (ibuprofène) pour du paracétamol et répondait 4000 mg.
 
 ## Fonctionnement
 
@@ -39,7 +39,7 @@ flowchart LR
     E --> F
     F --> T[Reranker<br/>bge-reranker-v2-m3<br/>garde les 5 meilleurs]
     T --> G[Prompt<br/>consigne du LLM + passages + question]
-    G --> H[Ministral 3 3B<br/>Ollama]
+    G --> H[Ministral 3 8B<br/>Ollama]
     H --> R[Réponse + passages]
 ```
 
@@ -56,40 +56,61 @@ flowchart LR
 | Embeddings | [harrier-oss-v1-0.6b](https://huggingface.co/microsoft/harrier-oss-v1-0.6b), sentence-transformers, PyTorch |
 | Reranker | [bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (cross-encoder), sentence-transformers |
 | Base vectorielle | Qdrant (mode local, similarité cosinus) |
-| LLM | [Ministral 3 3B Instruct](https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512), quantifié (Q4_K_M), Ollama |
+| LLM | [Ministral 3 8B Instruct](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512), quantifié (Q4_K_M), Ollama |
 | Préparation des données | pandas, Beautiful Soup |
-| Qualité du code | pytest (125 tests), Ruff, uv |
+| Qualité du code | pytest (134 tests), Ruff, uv |
 
-Tout tourne en local, sur une carte graphique de 8 Go.
+Tout tourne en local, sur un PC avec une carte graphique de 8 Go : environ 7 secondes par question, en moyenne sur 50 questions. Une petite partie du LLM déborde alors sur le processeur.
 
 ## Résultats
 
-Mesurés sur un jeu d'évaluation écrit pour le projet : 40 questions dont la réponse est connue, et 10 questions pièges dont la réponse n'est pas dans les documents. Les questions ont été écrites avant de lancer la recherche.
+Le système est mesuré sur deux jeux de questions écrits pour le projet :
 
-| Question posée | Mesure | V1 | V1.1 (reranker) |
-|---|---|---|---|
-| Le bon passage est-il trouvé ? | Recall@5 | 90 % | **98 %** (39 sur 40) |
-| Est-il bien placé ? | MRR | 0,78 | **0,83** |
-| La réponse est-elle juste ? | Réponses justes | 80 % (32 sur 40) | **82,5 %** (33 sur 40) |
-| Est-elle fausse ? | Réponses fausses | 10 % (4 sur 40) | **5 %** (2 sur 40) |
-| Sait-il dire qu'il ne sait pas ? | Pièges bien refusés | 9 sur 10 | 9 sur 10 |
+- **Validation**, 50 questions : elles servent à comparer les versions et à faire les choix.
+- **Test**, 30 questions sur d'autres médicaments : elles n'ont servi qu'une fois, après le choix du modèle.
 
-Les autres réponses sont incomplètes, ou disent que l'information manque. Les réponses ont été comparées aux passages par une approche mixte : jugement humain et *LLM-as-a-judge*.
+Chaque jeu contient des questions dont la réponse est connue (40 et 24) et des pièges dont la réponse n'est pas dans les documents (10 et 6).
 
-**Ce que le reranker change :** il retrouve les 4 bons passages que la V1 ratait, surtout pour les contre-indications et les effets indésirables. Il est en revanche moins bon sur les interactions entre médicaments, où il perd un passage.
+| Question posée | Mesure | V1 | V1.1 (reranker) | V1.2 (LLM 8B) | **V1.2 (LLM 8B), jeu de test** |
+|---|---|---|---|---|---|
+| Le bon passage est-il trouvé ? | Recall@5 | 90 % | 98 % | 98 % | **92 %** (22 sur 24) |
+| Est-il bien placé ? | MRR | 0,78 | 0,83 | 0,83 | **0,87** |
+| La réponse est-elle juste ? | Réponses justes | 80 % | 82,5 % | 92,5 % | **92 %** (22 sur 24) |
+| Donne-t-il une mauvaise information ? | Réponses fausses | 4 sur 40 | 2 sur 40 | 1 sur 40 | **1 sur 24** |
+| Sait-il dire qu'il ne sait pas ? | Pièges bien refusés | 9 sur 10 | 9 sur 10 | 10 sur 10 | **6 sur 6** |
 
-**D'où viennent les erreurs de la V1.1 ?**
+Une réponse ni juste ni fausse est incomplète, ou dit à tort que l'information manque. Les réponses ont été comparées aux passages par une approche mixte : jugement humain et *LLM-as-a-judge*.
 
-| | Réponse juste | Pas juste |
-|---|---|---|
-| Bon passage trouvé | 33 | 6 (erreurs du LLM) |
-| Bon passage absent | 0 | 1 (erreur de la recherche) |
+### Choisir le LLM : quatre expériences
 
-La recherche n'est donc plus le problème principal : la prochaine étape est d'aider le LLM à mieux lire les passages.
+La V1.1 trouvait presque toujours le bon passage, mais le LLM le lisait parfois mal. Chaque expérience part de la V1.1, garde les mêmes passages et change un seul élément, en gras : la consigne ou le LLM.
 
-Le LLM lit parfois mal un seuil, ou se contredit dans sa réponse. Par exemple, pour une clairance de la créatinine de 5 mL/min, il a utilisé la ligne « 10-50 mL/min » au lieu de « <10 mL/min ».
+**Résultats sur la validation (50 questions) :**
 
-**Limites :** le jeu d'évaluation est petit : avec 40 questions, une seule réponse différente change le résultat de 2,5 points. Un petit écart entre deux versions peut donc être dû au hasard. Le reranker a aussi été choisi sur ces mêmes questions, ce qui peut l'avantager un peu. De plus, elles n'ont pas été écrites par un professionnel de santé.
+| Expérience | LLM | Consigne | Réponses justes | Pièges bien refusés | Décision |
+|---|---|---|---|---|---|
+| Référence (V1.1) | Ministral 3 3B | V1.1 | 33 sur 40 | 9 sur 10 | point de départ |
+| 1 | Ministral 3 3B | **réécrite, avec 5 règles nouvelles** | 35 sur 40 | 7 sur 10 | rejetée : invente plus |
+| 2 | Ministral 3 3B | **V1.1 + une règle : commencer par la conclusion** | 33 sur 40 | 8 sur 10 | rejetée : aucun gain |
+| 3 | **Ministral 3 8B** | V1.1 | **37 sur 40** | **10 sur 10** | **gardée : c'est la V1.2** |
+| 4 | **Ministral 3 14B** | V1.1 | 35 sur 40 | 10 sur 10 | rejetée : pas mieux que le 8B, et plus lourd |
+
+**Confirmation sur le jeu de test (30 questions neuves) :** le 3B et le 8B reçoivent la même consigne (V1.1) et les mêmes passages.
+
+| LLM | Réponses justes | Réponses fausses | Incomplètes ou sans réponse | Pièges bien refusés |
+|---|---|---|---|---|
+| Ministral 3 3B (V1.1) | 18 sur 24 | 3 sur 24 | 3 sur 24 | 4 sur 6 |
+| **Ministral 3 8B (V1.2)** | **22 sur 24** | **1 sur 24** | **1 sur 24** | **6 sur 6** |
+
+Sur les deux jeux réunis, le 8B réussit 8 questions de plus que le 3B et n'en perd aucune.
+
+### Ce qui reste à améliorer
+
+Sur le jeu de test, les deux échecs de la V1.2 ont la même cause : la recherche n'a pas trouvé le bon passage. Quand il est là, la réponse est juste 22 fois sur 22. La recherche est donc la prochaine étape.
+
+L'erreur la plus grave concerne la morphine chez un patient avec une BPCO sévère. Le système dit que l'information manque, mais conseille quand même une surveillance, alors que le document officiel l'indique comme contre-indication.
+
+**Limites :** les jeux de questions sont petits : sur le test, une seule réponse différente change le résultat de 4 points. Les chiffres de validation sont un peu optimistes, car les modèles ont été choisis sur ces questions : ceux du test sont les plus fiables. De plus, les questions n'ont pas été écrites par un professionnel de santé.
 
 ## Installation
 
@@ -99,7 +120,7 @@ Il faut Python 3.12, [uv](https://docs.astral.sh/uv/) et [Ollama](https://ollama
 git clone https://github.com/raybelpro77git/rag-medicaments.git
 cd rag-medicaments
 uv sync
-ollama pull ministral-3:3b
+ollama pull ministral-3:8b
 ```
 
 Les documents des médicaments ne sont pas dans ce dépôt. Il faut placer ces fichiers dans `data/raw/` :
@@ -138,6 +159,12 @@ uv run python -m rag_medicaments.evaluation.collecter_reponses
 uv run pytest
 ```
 
+Comparer un autre LLM sur les mêmes passages, avec son nom dans Ollama et un nom d'expérience :
+
+```bash
+uv run python -m rag_medicaments.evaluation.rejouer_reponses ministral-3:14b llm_14b
+```
+
 ## Organisation du projet
 
 ```
@@ -152,6 +179,8 @@ src/rag_medicaments/
 ├── rag.py         le système complet
 └── poser_question.py   la commande pour poser une question
 data/evaluation/   questions, réponses et verdicts
+├── experiences/   réponses de chaque expérience
+└── test/          réponses sur le jeu de test
 tests/             même organisation que src/
 ```
 
@@ -159,11 +188,11 @@ tests/             même organisation que src/
 
 - [x] **V1 :** recherche sémantique et réponses rédigées par un LLM local, évaluées
 - [x] **V1.1 :** reranker, pour trouver plus souvent le bon passage
+- [x] **V1.2 :** LLM plus grand, choisi par des expériences et confirmé sur un jeu de test
 
 **Améliorations prévues :**
 
-- [ ] Meilleure consigne et meilleure présentation des tableaux, pour réduire les erreurs de lecture du LLM
-- [ ] Recherche hybride, par le sens et par les mots exacts
+- [ ] Recherche hybride, par le sens et par les mots exacts, pour les passages encore manqués
 - [ ] Fine-tuning avec LoRA
 - [ ] Démo en ligne : API et interface React
 
