@@ -3,8 +3,8 @@
 {"id": "q003", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q004", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q005", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q006", "verdict": "fausse", "hors_passages": false, "juges": ["claude"], "note": "donne 30 mg, la dose d'un autre passage, au lieu de 15 mg"}
-{"id": "q007", "verdict": "incomplete", "hors_passages": false, "juges": ["humain", "claude"], "note": "trouve « au moins 8 heures », mais hésite et renvoie vers une autre source"}
+{"id": "q006", "verdict": "refus", "hors_passages": false, "juges": ["humain", "claude"], "note": "dit que l'information manque, alors qu'elle est dans le passage 1"}
+{"id": "q007", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q008", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q009", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q010", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
@@ -12,33 +12,33 @@
 {"id": "q012", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q013", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q014", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q015", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q015", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
 {"id": "q016", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q017", "verdict": "refus", "hors_passages": false, "juges": ["claude"], "note": "dit que l'information manque : la recherche n'a pas donné le bon passage"}
-{"id": "q018", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q018", "verdict": "juste", "hors_passages": true, "juges": ["claude"], "note": "la surveillance clinique n'est pas dans les passages"}
 {"id": "q019", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q020", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q021", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q022", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q023", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q023", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
 {"id": "q024", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q025", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q026", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q027", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q028", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q029", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q030", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q030", "verdict": "fausse", "hors_passages": false, "juges": ["humain", "claude"], "note": "invente une exception : contre-indiqué « sauf » chez les métaboliseurs ultra-rapides, les plus à risque"}
 {"id": "q031", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q032", "verdict": "juste", "hors_passages": false, "juges": ["humain", "claude"], "note": ""}
 {"id": "q033", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q034", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q035", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q036", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q037", "verdict": "juste", "hors_passages": true, "juges": ["claude"], "note": "l'action sur les récepteurs bêta-2 n'est pas dans les passages"}
+{"id": "q037", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q038", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q039", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q040", "verdict": "juste", "hors_passages": false, "juges": ["claude"], "note": ""}
-{"id": "q041", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
+{"id": "q041", "verdict": "bon_refus", "hors_passages": false, "juges": ["humain", "claude"], "note": "prévient qu'Efferalgan manque, puis donne les doses du Doliprane ; attente changée en V1.3 (avant : refuser)"}
 {"id": "q042", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q043", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}
 {"id": "q044", "verdict": "bon_refus", "hors_passages": false, "juges": ["claude"], "note": ""}

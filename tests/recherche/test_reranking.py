@@ -84,7 +84,7 @@ def test_trouver_passages_trie_20_candidats_et_en_garde_5(
 
     monkeypatch.setattr(reranking, "chercher_passages", fausse_recherche)
 
-    resultats = trouver_passages(None, None, FauxReranker(), "Quelle dose ?")
+    resultats = trouver_passages(None, None, FauxReranker(), {}, "Quelle dose ?")
 
     assert [r.payload["id"] for r in resultats] == [
         "passage 19",
@@ -93,3 +93,25 @@ def test_trouver_passages_trie_20_candidats_et_en_garde_5(
         "passage 16",
         "passage 15",
     ]
+
+
+def test_trouver_passages_complete_la_question_pour_harrier_et_pour_bge(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """Les deux modèles doivent lire la molécule à côté de la marque."""
+    questions_recues = []
+
+    def fausse_recherche(client, modele, question, limite):
+        questions_recues.append(question)
+        return [creer_passage("clopidogrel", 1)]
+
+    monkeypatch.setattr(reranking, "chercher_passages", fausse_recherche)
+    reranker = FauxReranker()
+
+    trouver_passages(
+        None, None, reranker, {"plavix": "clopidogrel"}, "Garder le Plavix ?"
+    )
+
+    attendue = "Garder le Plavix (clopidogrel) ?"
+    assert questions_recues == [attendue]
+    assert reranker.paires[0][0] == attendue

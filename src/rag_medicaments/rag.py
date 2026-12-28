@@ -7,6 +7,7 @@ from qdrant_client import QdrantClient, models
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
 from rag_medicaments.generation.reponse import generer_reponse
+from rag_medicaments.recherche.marques import ajouter_molecules
 from rag_medicaments.recherche.reranking import trouver_passages
 
 
@@ -27,22 +28,28 @@ def repondre(
     client_qdrant: QdrantClient,
     modele: SentenceTransformer,
     reranker: CrossEncoder,
+    marques: dict[str, str],
     client_ollama: Client,
     question: str,
 ) -> Reponse:
     """Cherche les passages utiles, puis fait rédiger la réponse par le LLM.
 
+    Le LLM lit la question complétée avec les molécules : sans elles, il ne sait
+    pas toujours qu'un passage sur le clopidogrel répond à une question sur Plavix.
+
     Args:
         client_qdrant: Connexion à Qdrant, avec la collection déjà remplie.
         modele: Modèle d'embeddings renvoyé par charger_modele.
         reranker: Modèle renvoyé par charger_reranker.
+        marques: Dictionnaire renvoyé par charger_marques.
         client_ollama: Connexion à Ollama, qui doit être lancé sur l'ordinateur.
         question: Question posée par l'utilisateur.
 
     Returns:
         La réponse et les passages qui ont servi à l'écrire.
     """
-    passages = trouver_passages(client_qdrant, modele, reranker, question)
-    texte = generer_reponse(client_ollama, question, passages)
+    passages = trouver_passages(client_qdrant, modele, reranker, marques, question)
+    completee = ajouter_molecules(question, marques)
+    texte = generer_reponse(client_ollama, completee, passages)
 
     return Reponse(texte=texte, passages=passages)

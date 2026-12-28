@@ -24,6 +24,8 @@ from rag_medicaments.evaluation.collecter_reponses import FICHIER_REPONSES
 from rag_medicaments.evaluation.evaluer_recherche import lire_questions
 from rag_medicaments.generation.reponse import generer_reponse
 from rag_medicaments.passages.preparer_passages import FICHIER_PASSAGES
+from rag_medicaments.recherche.marques import ajouter_molecules, charger_marques
+from rag_medicaments.recherche.preparer_marques import FICHIER_MARQUES
 
 logger = logging.getLogger(__name__)
 
@@ -49,8 +51,11 @@ def rejouer_reponses(
     modele_llm: str,
     reponses: list[dict],
     passages_par_id: dict[str, dict],
+    marques: dict[str, str],
 ) -> list[dict]:
     """Fait répondre un autre LLM aux mêmes questions, avec les mêmes passages.
+
+    Comme dans repondre, le LLM lit la question complétée avec les molécules.
 
     Args:
         client: Connexion à Ollama, qui doit être lancé sur l'ordinateur.
@@ -58,6 +63,7 @@ def rejouer_reponses(
         reponses: Fiches écrites par collecter_reponses. « passages » contient
             les identifiants, dans l'ordre donné au premier LLM.
         passages_par_id: Dictionnaire renvoyé par lire_passages.
+        marques: Dictionnaire renvoyé par charger_marques.
 
     Returns:
         Les mêmes fiches, avec la « reponse » du nouveau LLM et sans l'ancien
@@ -76,7 +82,8 @@ def rejouer_reponses(
             )
             passages.append(passage)
 
-        reponse = generer_reponse(client, fiche["question"], passages, modele_llm)
+        completee = ajouter_molecules(fiche["question"], marques)
+        reponse = generer_reponse(client, completee, passages, modele_llm)
 
         # Une nouvelle fiche, pour garder intactes les réponses de référence
         nouvelle_fiche = {**fiche, "reponse": reponse}
@@ -101,8 +108,11 @@ def main(modele_llm: str, nom: str, chemin_reponses: Path, dossier: Path) -> Non
     """
     reponses = lire_questions(chemin_reponses)
     passages_par_id = lire_passages(FICHIER_PASSAGES)
+    marques = charger_marques(FICHIER_MARQUES)
 
-    nouvelles = rejouer_reponses(Client(), modele_llm, reponses, passages_par_id)
+    nouvelles = rejouer_reponses(
+        Client(), modele_llm, reponses, passages_par_id, marques
+    )
 
     dossier.mkdir(parents=True, exist_ok=True)
     chemin = dossier / f"{nom}.jsonl"

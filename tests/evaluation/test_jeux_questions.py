@@ -1,4 +1,4 @@
-"""Vérifie que le jeu de test reste séparé du jeu de validation."""
+"""Vérifie que le jeu de test reste séparé des jeux qui servent à régler."""
 
 from pathlib import Path
 
@@ -6,6 +6,7 @@ from rag_medicaments.evaluation.evaluer_recherche import lire_questions
 
 DOSSIER = Path(__file__).parents[2] / "data" / "evaluation"
 VALIDATION = lire_questions(DOSSIER / "questions.jsonl")
+RECHERCHE = lire_questions(DOSSIER / "questions_recherche.jsonl")
 TEST = lire_questions(DOSSIER / "questions_test.jsonl")
 
 
@@ -16,11 +17,18 @@ def lister_medicaments(questions: list[dict]) -> set[str]:
 
 def test_les_identifiants_sont_uniques():
     """Un verdict doit désigner une seule question."""
-    identifiants = [q["id"] for q in VALIDATION + TEST]
+    identifiants = [q["id"] for q in VALIDATION + RECHERCHE + TEST]
 
     assert len(identifiants) == len(set(identifiants))
 
 
-def test_les_deux_jeux_ne_partagent_aucun_medicament():
-    """Régler la consigne sur la validation ne doit rien apprendre sur le test."""
-    assert not lister_medicaments(VALIDATION) & lister_medicaments(TEST)
+def test_le_jeu_de_test_ne_partage_aucun_medicament():
+    """Régler le système sur les autres jeux ne doit rien apprendre sur le test."""
+    medicaments = lister_medicaments(VALIDATION + RECHERCHE)
+
+    assert not medicaments & lister_medicaments(TEST)
+
+
+def test_chaque_question_de_recherche_a_une_reponse_attendue():
+    """Sans passage attendu, la question serait ignorée sans prévenir."""
+    assert all(question["attendus"] for question in RECHERCHE)
