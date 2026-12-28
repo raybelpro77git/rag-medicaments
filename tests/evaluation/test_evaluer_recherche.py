@@ -98,6 +98,15 @@ def test_evaluer_recherche_ignore_les_pieges(client: QdrantClient):
     assert [resultat["id"] for resultat in resultats] == ["q001"]
 
 
+def test_evaluer_recherche_garde_la_difficulte(client: QdrantClient):
+    """Elle sert à savoir quelles questions une amélioration aide."""
+    question = {**DOSE, "difficulte": "abréviation"}
+
+    resultats = evaluer_recherche(client, FauxModele(), FauxReranker(), [question])
+
+    assert resultats[0]["difficulte"] == "abréviation"
+
+
 def test_afficher_bilan_donne_les_scores_et_les_questions_ratees(
     caplog: pytest.LogCaptureFixture,
 ):
@@ -116,3 +125,34 @@ def test_afficher_bilan_donne_les_scores_et_les_questions_ratees(
     assert "2 questions | Recall@5 :  50 % | MRR : 0.50" in posologie
     assert "1 questions | Recall@5 : 100 % | MRR : 0.50" in contre_indication
     assert ratee == "Ratée : q003 autre"
+
+
+def test_afficher_bilan_ajoute_les_scores_par_difficulte(
+    caplog: pytest.LogCaptureFixture,
+):
+    """Une ligne par difficulté, après les types."""
+    resultats = [
+        {
+            "id": "r001",
+            "type": "posologie",
+            "difficulte": "autre nom",
+            "question": "dose",
+            "rang": 1,
+        },
+        {
+            "id": "r002",
+            "type": "posologie",
+            "difficulte": "abréviation",
+            "question": "foie",
+            "rang": 4,
+        },
+    ]
+
+    with caplog.at_level(logging.INFO):
+        afficher_bilan(resultats)
+
+    _, _, autre_nom, abreviation = caplog.messages
+    assert "autre nom" in autre_nom
+    assert "1 questions | Recall@5 : 100 % | MRR : 1.00" in autre_nom
+    assert "abréviation" in abreviation
+    assert "1 questions | Recall@5 : 100 % | MRR : 0.25" in abreviation

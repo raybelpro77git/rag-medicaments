@@ -2,8 +2,13 @@
 
 Usage, depuis la racine du projet, après preparer_index :
     uv run python -m rag_medicaments.evaluation.evaluer_recherche
+
+Pour un autre jeu de questions :
+    uv run python -m rag_medicaments.evaluation.evaluer_recherche
+        --questions data/evaluation/questions_recherche.jsonl
 """
 
+import argparse
 import json
 import logging
 from contextlib import closing
@@ -51,11 +56,13 @@ def evaluer_recherche(
         modele: Modèle renvoyé par charger_modele.
         reranker: Modèle renvoyé par charger_reranker.
         questions: Questions du jeu d'évaluation. Chacune a un « id », un
-            « type », une « question » et ses réponses « attendus ».
+            « type », une « question », ses réponses « attendus » et parfois une
+            « difficulte ».
 
     Returns:
-        Une fiche par question normale : « id », « type », « question » et
-        « rang » (None si aucun bon passage n'a été trouvé).
+        Une fiche par question normale : « id », « type », « difficulte » si elle
+        existe, « question » et « rang » (None si aucun bon passage n'a été
+        trouvé).
     """
     resultats: list[dict] = []
 
@@ -69,34 +76,37 @@ def evaluer_recherche(
         passages = trouver_passages(client, modele, reranker, question=texte)
         rang = trouver_rang(passages, attendus)
 
-        resultats.append(
-            {
-                "id": question["id"],
-                "type": question["type"],
-                "question": question["question"],
-                "rang": rang,
-            }
-        )
+        # Les questions de validation n'ont pas de difficulté
+        cles = ("id", "type", "difficulte", "question")
+        fiche = {cle: question[cle] for cle in cles if cle in question}
+        resultats.append({**fiche, "rang": rang})
 
     return resultats
 
 
 def afficher_bilan(resultats: list[dict]) -> None:
-    """Affiche les scores, au total puis par type, et les questions ratées.
+    """Affiche les scores par groupe de questions, puis les questions ratées.
+
+    Les groupes sont le total, chaque type et, si elle existe, chaque difficulté.
 
     Args:
         resultats: Fiches renvoyées par evaluer_recherche.
     """
-    # dict.fromkeys enlève les doublons en gardant l'ordre du fichier
-    types = dict.fromkeys(resultat["type"] for resultat in resultats)
-    groupes = {"TOTAL": resultats} | {
-        nom: [resultat for resultat in resultats if resultat["type"] == nom]
-        for nom in types
-    }
+    groupes = {"TOTAL": resultats}
+    for cle in ("type", "difficulte"):
+        # dict.fromkeys enlève les doublons en gardant l'ordre du fichier
+        valeurs = dict.fromkeys(
+            resultat[cle] for resultat in resultats if cle in resultat
+        )
+        for valeur in valeurs:
+            groupes[valeur] = [
+                resultat for resultat in resultats if resultat.get(cle) == valeur
+            ]
+
     for nom, groupe in groupes.items():
         scores = calculer_scores([resultat["rang"] for resultat in groupe])
         logger.info(
-            "%-18s %2d questions | Recall@5 : %3.0f %% | MRR : %.2f",
+            "%-18s %3d questions | Recall@5 : %3.0f %% | MRR : %.2f",
             nom,
             len(groupe),
             100 * scores["recall"],
@@ -130,4 +140,14 @@ if __name__ == "__main__":
     # vers Hugging Face et une barre de progression par question seraient affichées
     for nom in ("httpx", "httpx2", "sentence_transformers"):
         logging.getLogger(nom).setLevel(logging.WARNING)
-    main(FICHIER_QUESTIONS, DOSSIER_QDRANT)
+
+    analyseur = argparse.ArgumentParser(description="Mesure la recherche.")
+    analyseur.add_argument(
+        "--questions",
+        type=Path,
+        default=FICHIER_QUESTIONS,
+        help="fichier de questions à poser (par défaut : %(default)s)",
+    )
+    arguments = analyseur.parse_args()
+
+    main(arguments.questions, DOSSIER_QDRANT)
