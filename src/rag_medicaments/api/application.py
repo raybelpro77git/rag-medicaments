@@ -3,10 +3,14 @@
 Usage, depuis la racine du projet, avec Ollama lancé :
     uv run uvicorn --factory rag_medicaments.api.application:creer_application
 
+Avec l'API de Mistral à la place d'Ollama, mettre FOURNISSEUR_LLM=mistral et la clé
+MISTRAL_API_KEY dans le fichier .env, puis ajouter « --env-file .env » après « uv run ».
+
 La page http://127.0.0.1:8000/docs permet ensuite d'essayer l'API.
 """
 
 import logging
+import os
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import (
     AbstractContextManager,
@@ -22,6 +26,12 @@ from ollama import Client
 from pydantic import BaseModel, StringConstraints
 from qdrant_client import QdrantClient
 
+from rag_medicaments.generation.mistral import (
+    MODELE_MISTRAL,
+    ClientMistral,
+    creer_client_mistral,
+)
+from rag_medicaments.generation.reponse import MODELE_LLM
 from rag_medicaments.rag import Reponse, repondre
 from rag_medicaments.recherche.marques import charger_marques
 from rag_medicaments.recherche.preparer_marques import FICHIER_MARQUES
@@ -76,6 +86,25 @@ class ReponseQuestion(BaseModel):
     passages: list[PassageCite]
 
 
+def choisir_llm() -> tuple[Client | ClientMistral, str]:
+    """Choisit où tourne le LLM, selon la variable FOURNISSEUR_LLM.
+
+    Returns:
+        La connexion au LLM, et le nom du modèle à lui demander.
+
+    Raises:
+        ValueError: Si le fournisseur n'est pas connu.
+    """
+    fournisseur = os.environ.get("FOURNISSEUR_LLM", "ollama")
+
+    if fournisseur == "ollama":
+        return Client(), MODELE_LLM
+    if fournisseur == "mistral":
+        return creer_client_mistral(), MODELE_MISTRAL
+
+    raise ValueError(f"FOURNISSEUR_LLM inconnu : {fournisseur}")
+
+
 @contextmanager
 def ouvrir_rag() -> Iterator[Rag]:
     """Charge les modèles et les données, puis les libère à la fin.
@@ -83,17 +112,24 @@ def ouvrir_rag() -> Iterator[Rag]:
     Yields:
         Une fonction qui répond à une question.
     """
+    # En premier : une clé absente se voit tout de suite, sans attendre les modèles
+    client_llm, modele_llm = choisir_llm()
     modele = charger_modele()
     reranker = charger_reranker()
     marques = charger_marques(FICHIER_MARQUES)
-    client_ollama = Client()
 
     with closing(QdrantClient(path=str(DOSSIER_QDRANT))) as client_qdrant:
 
         def poser(question: str) -> Reponse:
             """Répond avec les modèles déjà chargés."""
             return repondre(
-                client_qdrant, modele, reranker, marques, client_ollama, question
+                client_qdrant,
+                modele,
+                reranker,
+                marques,
+                client_llm,
+                question,
+                modele_llm,
             )
 
         yield poser

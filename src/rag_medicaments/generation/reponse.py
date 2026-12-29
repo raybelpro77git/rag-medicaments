@@ -3,6 +3,7 @@
 from ollama import Client
 from qdrant_client import models
 
+from rag_medicaments.generation.mistral import ClientMistral
 from rag_medicaments.generation.prompt import CONSIGNE_REPONSE, construire_prompt
 
 MODELE_LLM = "ministral-3:8b"
@@ -40,7 +41,7 @@ def construire_messages(
 
 
 def generer_reponse(
-    client: Client,
+    client: Client | ClientMistral,
     question: str,
     passages: list[models.ScoredPoint],
     modele_llm: str = MODELE_LLM,
@@ -48,7 +49,7 @@ def generer_reponse(
     """Fait rédiger la réponse par le LLM, à partir des passages trouvés.
 
     Args:
-        client: Connexion à Ollama, qui doit être lancé sur l'ordinateur.
+        client: Connexion à Ollama ou à Mistral.
         question: Question posée par l'utilisateur.
         passages: Passages renvoyés par trouver_passages.
         modele_llm: Nom du modèle dans Ollama, à changer pour comparer des LLM.

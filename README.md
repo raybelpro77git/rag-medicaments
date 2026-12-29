@@ -63,10 +63,12 @@ flowchart LR
 | Reranker | [bge-reranker-v2-m3](https://huggingface.co/BAAI/bge-reranker-v2-m3) (cross-encoder), sentence-transformers |
 | Base vectorielle | Qdrant (mode local, similarité cosinus) |
 | LLM | [Ministral 3 8B Instruct](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512), quantifié (Q4_K_M), Ollama |
+| API | FastAPI, uvicorn |
+| LLM de la démo en ligne | le même Ministral 3 8B, par l'API de Mistral |
 | Préparation des données | pandas, Beautiful Soup |
-| Qualité du code | pytest (182 tests), Ruff, uv |
+| Qualité du code | pytest (203 tests), Ruff, uv |
 
-Tout tourne en local, sur un PC avec une carte graphique de 8 Go : environ 7 secondes par question, en moyenne sur 50 questions. Une petite partie du LLM déborde alors sur le processeur.
+Par défaut, tout tourne en local, sur un PC avec une carte graphique de 8 Go : environ 7 secondes par question, en moyenne sur 50 questions. Une petite partie du LLM déborde alors sur le processeur.
 
 ## Résultats
 
@@ -283,9 +285,29 @@ Ce choix vaut pour un utilisateur à la fois, sur cette carte de 8 Go. Une parti
 
 **Ce que cette étude a apporté :** elle a évité un fine-tuning coûteux dont le gain n'aurait probablement pas pu être prouvé. Elle suggère aussi que le reste du système compte autant que la taille du LLM : avec une meilleure recherche et une meilleure consigne, le même petit modèle passe de 33 à 37 réponses justes sur 40. Cet écart de 4 est encourageant, mais trop petit pour être une preuve.
 
+### Le même LLM, par l'API de Mistral
+
+**1. La question.** Une démo en ligne ne peut pas utiliser le PC du projet. Louer une carte graphique en continu coûterait environ 290 dollars par mois. L'API de Mistral propose le même Ministral 3 8B pour 0,15 dollar par million de tokens, soit environ 0,30 dollar pour 1 000 questions. Mais la version locale est compressée (Q4_K_M), et celle de l'API peut être différente : répond-elle aussi bien ?
+
+**2. Le protocole.** Les mêmes questions, les mêmes passages et la même consigne. Seul l'endroit où tourne le LLM change. La règle a été écrite avant la mesure : adopter l'API si elle fait aussi bien que le modèle local, à une réponse près.
+
+**3. Le résultat.**
+
+| | Règle | En local | Par l'API |
+|---|---|---|---|
+| Réponses justes, validation | | 37 sur 40 | **39 sur 40** |
+| Réponses justes, autre marque | | 22 sur 24 | 22 sur 24 |
+| **Réponses justes au total** | 58 minimum | 59 | **61** |
+| **Réponses fausses** | 1 au plus | **0** | 1 |
+| **Pièges réussis** | 10 sur 10 | 10 sur 10 | 10 sur 10 |
+
+**4. La décision.** La règle est respectée : **la démo en ligne utilisera l'API de Mistral**. Les 2 réponses justes de plus ne prouvent pas que l'API est meilleure, car l'écart est trop petit. De plus, l'API ne donne pas toujours la même réponse mot pour mot à la même question, même avec une température de 0 : ces chiffres peuvent donc varier un peu d'une mesure à l'autre.
+
+**La réponse fausse est à connaître :** pour un patient dont l'estomac saigne, le LLM conseille de donner Plavix « avec prudence », alors que c'est contre-indiqué. La recherche n'avait pas trouvé le passage sur les contre-indications. C'est pourquoi la démo affichera un avertissement et un lien vers chaque RCP.
+
 ### Toutes les expériences sur les réponses
 
-Ce tableau réunit les neuf expériences qui ont mesuré les réponses du LLM. Elles portent sur le choix du LLM, sa consigne (*prompt engineering*), la question qu'il reçoit et les passages qu'on lui donne. Chacune change un seul élément, en gras. Les expériences 1 à 4 partent de la V1.1. La 5 part de la V1.2, puis la 6, la 7, la 8 et la 9 ajoutent chacune un changement à la précédente. Résultats sur la validation (50 questions) :
+Ce tableau réunit les dix expériences qui ont mesuré les réponses du LLM. Elles portent sur le choix du LLM, sa consigne (*prompt engineering*), la question qu'il reçoit et les passages qu'on lui donne. Chacune change un seul élément, en gras. Les expériences 1 à 4 partent de la V1.1. La 5 part de la V1.2, puis la 6, la 7 et la 8 ajoutent chacune un changement à la précédente. La 9 et la 10 partent de la 8. Résultats sur la validation (50 questions) :
 
 | Expérience | LLM | Consigne (prompt) | Molécule ajoutée | Choix des 5 passages | Justes (sur 40) | Fausses | Pièges (sur 10) | Décision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -299,6 +321,7 @@ Ce tableau réunit les neuf expériences qui ont mesuré les réponses du LLM. E
 | 7 | 8B | **V1.1 + prévenir si la marque manque** | pour la recherche et le LLM | reranker | **37** | **1** | **10** | **gardée : c'est la V1.3** |
 | 8 | 8B | V1.1 + prévenir si la marque manque | pour la recherche et le LLM | **fusion harrier + reranker** | **37** | **0** | **10** | **gardée : c'est la V1.4** |
 | 9 | **3B** | V1.1 + prévenir si la marque manque | pour la recherche et le LLM | fusion harrier + reranker | 37 | 1 | 10 | rejetée : plus rapide, mais plus de réponses fausses |
+| 10 | **8B, par l'API de Mistral** | V1.1 + prévenir si la marque manque | pour la recherche et le LLM | fusion harrier + reranker | **39** | **0** | **10** | gardée pour la démo en ligne |
 
 Tous les LLM sont des Ministral 3.
 
@@ -355,6 +378,19 @@ uv run python -m rag_medicaments.poser_question "Combien de comprimés de Spifen
 
 La réponse s'affiche, suivie des 5 passages donnés au LLM et du lien vers chaque RCP.
 
+Lancer l'API, puis l'essayer sur http://127.0.0.1:8000/docs :
+
+```bash
+uv run uvicorn --factory rag_medicaments.api.application:creer_application
+```
+
+Pour utiliser l'API de Mistral à la place d'Ollama, créer un fichier `.env` à la racine du projet, puis lancer la commande avec `uv run --env-file .env` :
+
+```
+FOURNISSEUR_LLM=mistral
+MISTRAL_API_KEY=votre_clé
+```
+
 Lancer les évaluations et les tests :
 
 ```bash
@@ -395,6 +431,7 @@ src/rag_medicaments/
 ├── generation/    prompt et appel au LLM
 ├── evaluation/    mesures et collecte des réponses
 ├── lecture/       choix des molécules qui mesurent ou entraînent la lecture
+├── api/           API REST
 ├── rag.py         le système complet
 └── poser_question.py   la commande pour poser une question
 data/evaluation/   questions, réponses et verdicts

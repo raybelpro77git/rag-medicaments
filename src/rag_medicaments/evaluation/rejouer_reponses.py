@@ -17,6 +17,10 @@ Pour des passages qui ne sont pas ceux du RAG, donner aussi leur fichier :
         --reponses data/lecture/questions_mesure.jsonl
         --passages data/processed/passages_lecture.jsonl
         --dossier data/lecture/reponses
+
+Pour un LLM de l'API de Mistral, avec la clé du fichier .env :
+    uv run --env-file .env python -m rag_medicaments.evaluation.rejouer_reponses
+        ministral-8b-2512 api_8b --mistral
 """
 
 import argparse
@@ -29,6 +33,7 @@ from qdrant_client import models
 
 from rag_medicaments.evaluation.collecter_reponses import FICHIER_REPONSES
 from rag_medicaments.evaluation.evaluer_recherche import lire_questions
+from rag_medicaments.generation.mistral import ClientMistral, creer_client_mistral
 from rag_medicaments.generation.reponse import generer_reponse
 from rag_medicaments.passages.preparer_passages import FICHIER_PASSAGES
 from rag_medicaments.recherche.marques import ajouter_molecules, charger_marques
@@ -79,7 +84,7 @@ def retrouver_passages(
 
 
 def rejouer_reponses(
-    client: Client,
+    client: Client | ClientMistral,
     modele_llm: str,
     reponses: list[dict],
     passages_par_id: dict[str, dict],
@@ -90,8 +95,8 @@ def rejouer_reponses(
     Comme dans repondre, le LLM lit la question complétée avec les molécules.
 
     Args:
-        client: Connexion à Ollama, qui doit être lancé sur l'ordinateur.
-        modele_llm: Nom du modèle dans Ollama, par exemple « ministral-3:8b ».
+        client: Connexion à Ollama ou à Mistral.
+        modele_llm: Nom du modèle, par exemple « ministral-3:8b » dans Ollama.
         reponses: Fiches écrites par collecter_reponses. « passages » contient
             les identifiants, dans l'ordre donné au premier LLM.
         passages_par_id: Dictionnaire renvoyé par lire_passages.
@@ -126,23 +131,24 @@ def main(
     chemin_reponses: Path,
     chemin_passages: Path,
     dossier: Path,
+    mistral: bool = False,
 ) -> None:
     """Relit des réponses déjà collectées, les rejoue et écrit le résultat.
 
     Args:
-        modele_llm: Nom du modèle dans Ollama.
+        modele_llm: Nom du modèle, dans Ollama ou chez Mistral.
         nom: Nom de l'expérience, utilisé pour le fichier à écrire.
         chemin_reponses: Fichier JSONL d'où viennent les questions et les passages.
         chemin_passages: Fichier JSONL qui contient le texte de ces passages.
         dossier: Dossier où ranger le résultat.
+        mistral: Vrai pour l'API de Mistral, faux pour Ollama.
     """
+    client = creer_client_mistral() if mistral else Client()
     reponses = lire_questions(chemin_reponses)
     passages_par_id = lire_passages(chemin_passages)
     marques = charger_marques(FICHIER_MARQUES)
 
-    nouvelles = rejouer_reponses(
-        Client(), modele_llm, reponses, passages_par_id, marques
-    )
+    nouvelles = rejouer_reponses(client, modele_llm, reponses, passages_par_id, marques)
 
     dossier.mkdir(parents=True, exist_ok=True)
     chemin = dossier / f"{nom}.jsonl"
@@ -158,7 +164,7 @@ if __name__ == "__main__":
         logging.getLogger(bibliotheque).setLevel(logging.WARNING)
 
     analyseur = argparse.ArgumentParser(description="Rejoue les réponses.")
-    analyseur.add_argument("modele_llm", help="nom du modèle dans Ollama")
+    analyseur.add_argument("modele_llm", help="nom du modèle")
     analyseur.add_argument("nom", help="nom de l'expérience")
     analyseur.add_argument(
         "--reponses",
@@ -177,6 +183,11 @@ if __name__ == "__main__":
         type=Path,
         default=DOSSIER_EXPERIENCES,
         help="dossier où ranger le résultat (par défaut : %(default)s)",
+    )
+    analyseur.add_argument(
+        "--mistral",
+        action="store_true",
+        help="utiliser l'API de Mistral au lieu d'Ollama",
     )
     arguments = analyseur.parse_args()
 
@@ -197,4 +208,5 @@ if __name__ == "__main__":
         arguments.reponses,
         arguments.passages,
         arguments.dossier,
+        arguments.mistral,
     )

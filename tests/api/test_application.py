@@ -5,14 +5,18 @@ from contextlib import contextmanager
 
 import pytest
 from fastapi.testclient import TestClient
+from ollama import Client
 from qdrant_client import models
 
 from rag_medicaments.api.application import (
     LONGUEUR_MAX_QUESTION,
     Rag,
+    choisir_llm,
     creer_application,
     preparer_reponse,
 )
+from rag_medicaments.generation.mistral import MODELE_MISTRAL, ClientMistral
+from rag_medicaments.generation.reponse import MODELE_LLM
 from rag_medicaments.rag import Reponse
 
 
@@ -131,3 +135,31 @@ def test_preparer_reponse_accepte_un_rcp_sans_date():
     contenu = preparer_reponse(Reponse(texte="8 heures [1].", passages=[passage]))
 
     assert contenu.passages[0].date_notification is None
+
+
+def test_choisir_llm_utilise_ollama_par_defaut(monkeypatch: pytest.MonkeyPatch):
+    """Sans réglage, tout reste en local et gratuit."""
+    monkeypatch.delenv("FOURNISSEUR_LLM", raising=False)
+
+    client, modele_llm = choisir_llm()
+
+    assert isinstance(client, Client)
+    assert modele_llm == MODELE_LLM
+
+
+def test_choisir_llm_peut_utiliser_mistral(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("FOURNISSEUR_LLM", "mistral")
+    monkeypatch.setenv("MISTRAL_API_KEY", "cle")
+
+    client, modele_llm = choisir_llm()
+
+    assert isinstance(client, ClientMistral)
+    assert modele_llm == MODELE_MISTRAL
+
+
+def test_choisir_llm_refuse_un_nom_inconnu(monkeypatch: pytest.MonkeyPatch):
+    """Une faute de frappe ne doit pas lancer le mauvais LLM en silence."""
+    monkeypatch.setenv("FOURNISSEUR_LLM", "mistrall")
+
+    with pytest.raises(ValueError, match="mistrall"):
+        choisir_llm()
