@@ -21,11 +21,17 @@ from contextlib import (
 from threading import Lock
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from ollama import Client
 from pydantic import BaseModel, StringConstraints
 from qdrant_client import QdrantClient
 
+from rag_medicaments.api.limites import (
+    DemoEnPause,
+    LimiteAtteinte,
+    Limites,
+    lire_limites,
+)
 from rag_medicaments.generation.mistral import (
     MODELE_MISTRAL,
     ClientMistral,
@@ -80,10 +86,17 @@ class PassageCite(BaseModel):
 
 
 class ReponseQuestion(BaseModel):
-    """Ce que l'interface reçoit."""
+    """Ce que l'interface reçoit.
+
+    Attributes:
+        reponse: Texte rédigé par le LLM.
+        passages: Passages donnés au LLM.
+        questions_restantes: Questions que le visiteur peut encore poser aujourd'hui.
+    """
 
     reponse: str
     passages: list[PassageCite]
+    questions_restantes: int
 
 
 def choisir_llm() -> tuple[Client | ClientMistral, str]:
@@ -135,11 +148,12 @@ def ouvrir_rag() -> Iterator[Rag]:
         yield poser
 
 
-def preparer_reponse(reponse: Reponse) -> ReponseQuestion:
+def preparer_reponse(reponse: Reponse, questions_restantes: int) -> ReponseQuestion:
     """Met la réponse du RAG au format envoyé à l'interface.
 
     Args:
         reponse: Réponse renvoyée par repondre.
+        questions_restantes: Nombre renvoyé par Limites.compter.
 
     Returns:
         Le texte et ses passages, numérotés comme dans le prompt.
@@ -161,21 +175,31 @@ def preparer_reponse(reponse: Reponse) -> ReponseQuestion:
             )
         )
 
-    return ReponseQuestion(reponse=reponse.texte, passages=passages)
+    return ReponseQuestion(
+        reponse=reponse.texte,
+        passages=passages,
+        questions_restantes=questions_restantes,
+    )
 
 
 def creer_application(
     ouvrir: Callable[[], AbstractContextManager[Rag]] = ouvrir_rag,
+    limites: Limites | None = None,
 ) -> FastAPI:
     """Crée l'API, avec ses deux adresses : /sante et /questions.
 
     Args:
         ouvrir: Fonction qui charge le RAG. Les tests en donnent une autre, pour
             ne pas charger les vrais modèles.
+        limites: Limites à appliquer. Par défaut, celles des variables
+            d'environnement.
 
     Returns:
         L'application, à lancer avec uvicorn.
     """
+    if limites is None:
+        limites = lire_limites()
+
     # La carte graphique traite une seule question à la fois : les autres attendent
     verrou = Lock()
 
@@ -197,8 +221,16 @@ def creer_application(
     # def et non async def : FastAPI lance alors la fonction à part, et /sante
     # continue de répondre pendant que le LLM écrit
     @application.post("/questions")
-    def poser_question(demande: DemandeQuestion) -> ReponseQuestion:
+    def poser_question(demande: DemandeQuestion, requete: Request) -> ReponseQuestion:
         """Répond à une question, avec les passages utilisés."""
+        # Avant tout calcul : une question refusée ne coûte rien
+        try:
+            restantes = limites.compter(requete.client.host)
+        except DemoEnPause as erreur:
+            raise HTTPException(status_code=503, detail=str(erreur)) from erreur
+        except LimiteAtteinte as erreur:
+            raise HTTPException(status_code=429, detail=str(erreur)) from erreur
+
         try:
             with verrou:
                 reponse = application.state.rag(demande.question)
@@ -208,6 +240,6 @@ def creer_application(
                 status_code=503, detail="Le modèle de langue n'est pas disponible."
             ) from erreur
 
-        return preparer_reponse(reponse)
+        return preparer_reponse(reponse, restantes)
 
     return application

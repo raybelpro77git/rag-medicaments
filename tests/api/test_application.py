@@ -15,6 +15,7 @@ from rag_medicaments.api.application import (
     creer_application,
     preparer_reponse,
 )
+from rag_medicaments.api.limites import Limites
 from rag_medicaments.generation.mistral import MODELE_MISTRAL, ClientMistral
 from rag_medicaments.generation.reponse import MODELE_LLM
 from rag_medicaments.rag import Reponse
@@ -132,7 +133,7 @@ def test_preparer_reponse_accepte_un_rcp_sans_date():
     passage = creer_passage("DOLIPRANE > 4.2")
     passage.payload["date_notification"] = float("nan")
 
-    contenu = preparer_reponse(Reponse(texte="8 heures [1].", passages=[passage]))
+    contenu = preparer_reponse(Reponse(texte="8 heures [1].", passages=[passage]), 9)
 
     assert contenu.passages[0].date_notification is None
 
@@ -163,3 +164,50 @@ def test_choisir_llm_refuse_un_nom_inconnu(monkeypatch: pytest.MonkeyPatch):
 
     with pytest.raises(ValueError, match="mistrall"):
         choisir_llm()
+
+
+def test_poser_question_dit_combien_il_en_reste():
+    """L'interface peut prévenir le visiteur avant qu'il soit bloqué."""
+    application = creer_application(FauxRag().ouvrir, Limites(par_visiteur=3))
+
+    with TestClient(application) as client:
+        reponse = client.post("/questions", json={"question": "Quel délai ?"})
+
+    assert reponse.json()["questions_restantes"] == 2
+
+
+def test_poser_question_refuse_au_dela_de_la_limite():
+    """Le RAG n'est pas appelé, donc la question refusée ne coûte rien."""
+    rag = FauxRag()
+
+    with TestClient(creer_application(rag.ouvrir, Limites(par_visiteur=1))) as client:
+        client.post("/questions", json={"question": "Quel délai ?"})
+        reponse = client.post("/questions", json={"question": "Quelle dose ?"})
+
+    assert reponse.status_code == 429
+    assert "limite de 1" in reponse.json()["detail"]
+    assert rag.questions == ["Quel délai ?"]
+
+
+def test_poser_question_ne_compte_pas_une_question_mal_formee():
+    application = creer_application(FauxRag().ouvrir, Limites(par_visiteur=1))
+
+    with TestClient(application) as client:
+        client.post("/questions", json={"question": ""})
+        reponse = client.post("/questions", json={"question": "Quel délai ?"})
+
+    assert reponse.status_code == 200
+
+
+def test_poser_question_refuse_si_la_demo_est_en_pause():
+    """Le site reste visible : /sante répond toujours."""
+    rag = FauxRag()
+
+    with TestClient(creer_application(rag.ouvrir, Limites(active=False))) as client:
+        reponse = client.post("/questions", json={"question": "Quel délai ?"})
+        sante = client.get("/sante")
+
+    assert reponse.status_code == 503
+    assert reponse.json() == {"detail": "La démo est en pause."}
+    assert sante.status_code == 200
+    assert rag.questions == []
