@@ -1,0 +1,133 @@
+"""Tests de l'API, sans charger les modèles."""
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+
+import pytest
+from fastapi.testclient import TestClient
+from qdrant_client import models
+
+from rag_medicaments.api.application import (
+    LONGUEUR_MAX_QUESTION,
+    Rag,
+    creer_application,
+    preparer_reponse,
+)
+from rag_medicaments.rag import Reponse
+
+
+def creer_passage(contexte: str) -> models.ScoredPoint:
+    """Fabrique un passage comme ceux de Qdrant."""
+    fiche = {
+        "contexte": contexte,
+        "texte": "8 heures minimum.",
+        "date_notification": "2026-02-06",
+        "url_source": "https://exemple.fr/rcp",
+        "molecule": "PARACÉTAMOL",
+    }
+    return models.ScoredPoint(id=0, version=0, score=0.5, payload=fiche)
+
+
+class FauxRag:
+    """Remplace le RAG : note les questions, les ouvertures et les fermetures."""
+
+    def __init__(self, erreur: Exception | None = None):
+        """Prépare le faux RAG, avec une erreur à lever si besoin."""
+        self.erreur = erreur
+        self.questions = []
+        self.evenements = []
+
+    def repondre(self, question: str) -> Reponse:
+        """Renvoie toujours la même réponse, avec deux passages."""
+        self.questions.append(question)
+        if self.erreur:
+            raise self.erreur
+        passages = [creer_passage("DOLIPRANE > 4.2"), creer_passage("SPIFEN > 4.2")]
+        return Reponse(texte="8 heures [1].", passages=passages)
+
+    @contextmanager
+    def ouvrir(self) -> Iterator[Rag]:
+        """Remplace ouvrir_rag."""
+        self.evenements.append("ouvert")
+        yield self.repondre
+        self.evenements.append("fermé")
+
+
+def test_sante_repond_ok():
+    with TestClient(creer_application(FauxRag().ouvrir)) as client:
+        reponse = client.get("/sante")
+
+    assert reponse.status_code == 200
+    assert reponse.json() == {"etat": "ok"}
+
+
+def test_poser_question_renvoie_la_reponse_et_ses_passages():
+    """Les passages ont les mêmes numéros que dans la réponse."""
+    with TestClient(creer_application(FauxRag().ouvrir)) as client:
+        reponse = client.post("/questions", json={"question": "Quel délai ?"})
+
+    assert reponse.status_code == 200
+    contenu = reponse.json()
+    assert contenu["reponse"] == "8 heures [1]."
+    assert [passage["numero"] for passage in contenu["passages"]] == [1, 2]
+    # Seuls les champs utiles à l'interface sont envoyés
+    assert contenu["passages"][0] == {
+        "numero": 1,
+        "contexte": "DOLIPRANE > 4.2",
+        "texte": "8 heures minimum.",
+        "date_notification": "2026-02-06",
+        "url_source": "https://exemple.fr/rcp",
+    }
+
+
+def test_poser_question_retire_les_espaces_autour():
+    rag = FauxRag()
+
+    with TestClient(creer_application(rag.ouvrir)) as client:
+        client.post("/questions", json={"question": "  Quel délai ?\n"})
+
+    assert rag.questions == ["Quel délai ?"]
+
+
+@pytest.mark.parametrize("question", ["", "   ", "a" * (LONGUEUR_MAX_QUESTION + 1)])
+def test_poser_question_refuse_une_question_vide_ou_trop_longue(question: str):
+    """Le RAG n'est pas appelé : une demande refusée ne coûte rien."""
+    rag = FauxRag()
+
+    with TestClient(creer_application(rag.ouvrir)) as client:
+        reponse = client.post("/questions", json={"question": question})
+
+    assert reponse.status_code == 422
+    assert rag.questions == []
+
+
+def test_poser_question_previent_si_le_llm_est_arrete():
+    """L'interface reçoit une erreur claire, sans détail technique."""
+    rag = FauxRag(erreur=ConnectionError("adresse interne"))
+
+    with TestClient(creer_application(rag.ouvrir)) as client:
+        reponse = client.post("/questions", json={"question": "Quel délai ?"})
+
+    assert reponse.status_code == 503
+    assert reponse.json() == {"detail": "Le modèle de langue n'est pas disponible."}
+
+
+def test_creer_application_charge_le_rag_une_seule_fois():
+    """Charger les modèles à chaque question prendrait trop de temps."""
+    rag = FauxRag()
+
+    with TestClient(creer_application(rag.ouvrir)) as client:
+        client.post("/questions", json={"question": "Quel délai ?"})
+        client.post("/questions", json={"question": "Quelle dose ?"})
+
+    assert rag.evenements == ["ouvert", "fermé"]
+
+
+def test_preparer_reponse_accepte_un_rcp_sans_date():
+    """Pandas a rangé NaN dans l'index quand la date manque."""
+    passage = creer_passage("DOLIPRANE > 4.2")
+    passage.payload["date_notification"] = float("nan")
+
+    contenu = preparer_reponse(Reponse(texte="8 heures [1].", passages=[passage]))
+
+    assert contenu.passages[0].date_notification is None

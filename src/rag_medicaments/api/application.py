@@ -1,0 +1,177 @@
+"""API REST du RAG : l'interface web lui envoie une question et reçoit la réponse.
+
+Usage, depuis la racine du projet, avec Ollama lancé :
+    uv run uvicorn --factory rag_medicaments.api.application:creer_application
+
+La page http://127.0.0.1:8000/docs permet ensuite d'essayer l'API.
+"""
+
+import logging
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import (
+    AbstractContextManager,
+    asynccontextmanager,
+    closing,
+    contextmanager,
+)
+from threading import Lock
+from typing import Annotated
+
+from fastapi import FastAPI, HTTPException
+from ollama import Client
+from pydantic import BaseModel, StringConstraints
+from qdrant_client import QdrantClient
+
+from rag_medicaments.rag import Reponse, repondre
+from rag_medicaments.recherche.marques import charger_marques
+from rag_medicaments.recherche.preparer_marques import FICHIER_MARQUES
+from rag_medicaments.recherche.reranking import charger_reranker
+from rag_medicaments.vecteurs.embeddings import charger_modele
+from rag_medicaments.vecteurs.preparer_index import DOSSIER_QDRANT
+
+logger = logging.getLogger(__name__)
+
+# Une vraie question est courte. Sans limite, un texte énorme ralentirait le
+# système et coûterait plus cher
+LONGUEUR_MAX_QUESTION = 500
+
+# Une fonction qui reçoit une question et renvoie la réponse du RAG
+Rag = Callable[[str], Reponse]
+
+
+class DemandeQuestion(BaseModel):
+    """Ce que l'interface envoie."""
+
+    # Les espaces autour sont retirés avant de compter les caractères
+    question: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=LONGUEUR_MAX_QUESTION
+        ),
+    ]
+
+
+class PassageCite(BaseModel):
+    """Un passage donné au LLM, pour que l'utilisateur puisse vérifier.
+
+    Attributes:
+        numero: Numéro utilisé dans la réponse, comme [1].
+        contexte: Médicament et titres au-dessus du passage.
+        texte: Texte du passage.
+        date_notification: Date de la version du RCP, ou None si elle manque.
+        url_source: Lien vers le RCP complet.
+    """
+
+    numero: int
+    contexte: str
+    texte: str
+    date_notification: str | None
+    url_source: str
+
+
+class ReponseQuestion(BaseModel):
+    """Ce que l'interface reçoit."""
+
+    reponse: str
+    passages: list[PassageCite]
+
+
+@contextmanager
+def ouvrir_rag() -> Iterator[Rag]:
+    """Charge les modèles et les données, puis les libère à la fin.
+
+    Yields:
+        Une fonction qui répond à une question.
+    """
+    modele = charger_modele()
+    reranker = charger_reranker()
+    marques = charger_marques(FICHIER_MARQUES)
+    client_ollama = Client()
+
+    with closing(QdrantClient(path=str(DOSSIER_QDRANT))) as client_qdrant:
+
+        def poser(question: str) -> Reponse:
+            """Répond avec les modèles déjà chargés."""
+            return repondre(
+                client_qdrant, modele, reranker, marques, client_ollama, question
+            )
+
+        yield poser
+
+
+def preparer_reponse(reponse: Reponse) -> ReponseQuestion:
+    """Met la réponse du RAG au format envoyé à l'interface.
+
+    Args:
+        reponse: Réponse renvoyée par repondre.
+
+    Returns:
+        Le texte et ses passages, numérotés comme dans le prompt.
+    """
+    passages = []
+
+    for numero, passage in enumerate(reponse.passages, start=1):
+        fiche = passage.payload
+        # Quelques RCP n'ont pas de date : pandas a rangé NaN à la place, que le
+        # format JSON ne connaît pas
+        date = fiche["date_notification"]
+        passages.append(
+            PassageCite(
+                numero=numero,
+                contexte=fiche["contexte"],
+                texte=fiche["texte"],
+                date_notification=date if isinstance(date, str) else None,
+                url_source=fiche["url_source"],
+            )
+        )
+
+    return ReponseQuestion(reponse=reponse.texte, passages=passages)
+
+
+def creer_application(
+    ouvrir: Callable[[], AbstractContextManager[Rag]] = ouvrir_rag,
+) -> FastAPI:
+    """Crée l'API, avec ses deux adresses : /sante et /questions.
+
+    Args:
+        ouvrir: Fonction qui charge le RAG. Les tests en donnent une autre, pour
+            ne pas charger les vrais modèles.
+
+    Returns:
+        L'application, à lancer avec uvicorn.
+    """
+    # La carte graphique traite une seule question à la fois : les autres attendent
+    verrou = Lock()
+
+    @asynccontextmanager
+    async def duree_de_vie(application: FastAPI) -> AsyncIterator[None]:
+        """Charge le RAG une seule fois au démarrage, et le ferme à l'arrêt."""
+        with ouvrir() as rag:
+            application.state.rag = rag
+            logger.info("Le RAG est prêt")
+            yield
+
+    application = FastAPI(title="RAG médicaments", lifespan=duree_de_vie)
+
+    @application.get("/sante")
+    def verifier_sante() -> dict[str, str]:
+        """Dit que l'API est prête : elle ne répond qu'une fois le RAG chargé."""
+        return {"etat": "ok"}
+
+    # def et non async def : FastAPI lance alors la fonction à part, et /sante
+    # continue de répondre pendant que le LLM écrit
+    @application.post("/questions")
+    def poser_question(demande: DemandeQuestion) -> ReponseQuestion:
+        """Répond à une question, avec les passages utilisés."""
+        try:
+            with verrou:
+                reponse = application.state.rag(demande.question)
+        except ConnectionError as erreur:
+            logger.exception("Le LLM ne répond pas")
+            raise HTTPException(
+                status_code=503, detail="Le modèle de langue n'est pas disponible."
+            ) from erreur
+
+        return preparer_reponse(reponse)
+
+    return application
