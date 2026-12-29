@@ -1,4 +1,4 @@
-"""API REST du RAG : l'interface web lui envoie une question et reçoit la réponse.
+"""API REST du RAG, qui montre aussi l'interface web.
 
 Usage, depuis la racine du projet, avec Ollama lancé :
     uv run uvicorn --factory rag_medicaments.api.application:creer_application
@@ -6,10 +6,12 @@ Usage, depuis la racine du projet, avec Ollama lancé :
 Avec l'API de Mistral à la place d'Ollama, mettre FOURNISSEUR_LLM=mistral et la clé
 MISTRAL_API_KEY dans le fichier .env, puis ajouter « --env-file .env » après « uv run ».
 
-La page http://127.0.0.1:8000/docs permet ensuite d'essayer l'API.
+L'interface est sur http://127.0.0.1:8000, si elle a été construite une fois avec
+« npm run build » dans le dossier interface. La page /docs permet d'essayer l'API.
 """
 
 import logging
+import mimetypes
 import os
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import (
@@ -18,10 +20,12 @@ from contextlib import (
     closing,
     contextmanager,
 )
+from pathlib import Path
 from threading import Lock
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.staticfiles import StaticFiles
 from ollama import Client
 from pydantic import BaseModel, StringConstraints
 from qdrant_client import QdrantClient
@@ -50,6 +54,9 @@ logger = logging.getLogger(__name__)
 # Une vraie question est courte. Sans limite, un texte énorme ralentirait le
 # système et coûterait plus cher
 LONGUEUR_MAX_QUESTION = 500
+
+# Dossier créé par « npm run build »
+DOSSIER_INTERFACE = Path("interface/dist")
 
 # Une fonction qui reçoit une question et renvoie la réponse du RAG
 Rag = Callable[[str], Reponse]
@@ -185,14 +192,17 @@ def preparer_reponse(reponse: Reponse, questions_restantes: int) -> ReponseQuest
 def creer_application(
     ouvrir: Callable[[], AbstractContextManager[Rag]] = ouvrir_rag,
     limites: Limites | None = None,
+    dossier_interface: Path = DOSSIER_INTERFACE,
 ) -> FastAPI:
-    """Crée l'API, avec ses deux adresses : /sante et /questions.
+    """Crée l'API, avec ses adresses /sante et /questions, et l'interface sur /.
 
     Args:
         ouvrir: Fonction qui charge le RAG. Les tests en donnent une autre, pour
             ne pas charger les vrais modèles.
         limites: Limites à appliquer. Par défaut, celles des variables
             d'environnement.
+        dossier_interface: Dossier de l'interface construite. S'il n'existe pas,
+            l'API fonctionne sans elle.
 
     Returns:
         L'application, à lancer avec uvicorn.
@@ -241,5 +251,12 @@ def creer_application(
             ) from erreur
 
         return preparer_reponse(reponse, restantes)
+
+    if dossier_interface.is_dir():
+        # Certains Windows annoncent les fichiers .js comme du texte, et le
+        # navigateur refuse alors de les lancer : la page resterait blanche
+        mimetypes.add_type("text/javascript", ".js")
+        # En dernier : « / » attrape toutes les adresses qui ne sont pas au-dessus
+        application.mount("/", StaticFiles(directory=dossier_interface, html=True))
 
     return application

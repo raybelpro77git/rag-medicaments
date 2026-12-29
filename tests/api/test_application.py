@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -211,3 +212,31 @@ def test_poser_question_refuse_si_la_demo_est_en_pause():
     assert reponse.json() == {"detail": "La démo est en pause."}
     assert sante.status_code == 200
     assert rag.questions == []
+
+
+def test_creer_application_montre_l_interface_sans_cacher_l_api(tmp_path: Path):
+    """Une seule adresse suffit pour la page et pour les questions."""
+    (tmp_path / "index.html").write_text("<h1>RAG</h1>", encoding="utf-8")
+    (tmp_path / "page.js").write_text("", encoding="utf-8")
+    application = creer_application(FauxRag().ouvrir, dossier_interface=tmp_path)
+
+    with TestClient(application) as client:
+        page = client.get("/")
+        script = client.get("/page.js")
+        reponse = client.post("/questions", json={"question": "Quel délai ?"})
+
+    assert page.text == "<h1>RAG</h1>"
+    # Sans ce type, le navigateur refuserait de lancer la page
+    assert script.headers["content-type"].startswith("text/javascript")
+    assert reponse.status_code == 200
+
+
+def test_creer_application_marche_sans_interface(tmp_path: Path):
+    """L'API reste utilisable si « npm run build » n'a pas été lancé."""
+    application = creer_application(
+        FauxRag().ouvrir, dossier_interface=tmp_path / "absent"
+    )
+
+    with TestClient(application) as client:
+        assert client.get("/").status_code == 404
+        assert client.get("/sante").status_code == 200
