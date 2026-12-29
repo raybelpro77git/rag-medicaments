@@ -16,6 +16,7 @@ data/raw/
 # l'export à confirmer
 data/processed/sections.jsonl
 data/processed/passages.jsonl
+data/processed/passages_lecture.jsonl
 
 # Vecteurs : recréés par preparer_vecteurs
 data/processed/vecteurs.npz
