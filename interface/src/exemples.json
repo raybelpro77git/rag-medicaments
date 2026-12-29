@@ -1,0 +1,170 @@
+[
+  {
+    "theme": "Posologie",
+    "question": "À quel moment de la journée prendre le Deroxat ?",
+    "reponse": "Le **Deroxat** (paroxétine) correspond au médicament mentionné dans les passages sous le nom **PAROXÉTINE – PAROXETINE VIATRIS**.\n\nD'après **[1]**, il est recommandé de prendre la paroxétine en une prise journalière **le matin au cours du petit déjeuner**.",
+    "passages": [
+      {
+        "numero": 1,
+        "contexte": "PAROXÉTINE – PAROXETINE VIATRIS 20 mg, comprimé pelliculé sécable > 4.2 Posologie et mode d'administration > Mode d'administration",
+        "texte": "Il est recommandé d'administrer la paroxétine en une prise journalière, le matin au cours du petit déjeuner.\n\nLes comprimés doivent être avalés plutôt que croqués.",
+        "date_notification": "2026-09-21",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/62/60546662.html"
+      },
+      {
+        "numero": 2,
+        "contexte": "PAROXÉTINE – PAROXETINE VIATRIS 20 mg, comprimé pelliculé sécable > 4.2 Posologie et mode d'administration > Posologie > Episode dépressif majeur",
+        "texte": "La posologie recommandée est de 20 mg par jour.\n\nEn général, l'amélioration du patient débute après une semaine de traitement mais peut ne devenir manifeste qu'à partir de la deuxième semaine.\n\nComme avec tous les médicaments antidépresseurs, la posologie doit être revue et ajustée si nécessaire au cours des 3 à 4 semaines suivant le début du traitement et par la suite si cela est cliniquement justifié.\n\nChez certains patients présentant une réponse insuffisante sous 20 mg, la posologie peut être augmentée graduellement par palier de 10 mg en fonction de la réponse thérapeutique, jusqu'à un maximum de 50 mg par jour.\n\nLes patients souffrant de dépression doivent être traités pendant une […]",
+        "date_notification": "2026-09-21",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/62/60546662.html"
+      },
+      {
+        "numero": 3,
+        "contexte": "PAROXÉTINE – PAROXETINE VIATRIS 20 mg, comprimé pelliculé sécable > 4.2 Posologie et mode d'administration > Posologie > Trouble anxiété généralisée",
+        "texte": "La posologie recommandée est de 20 mg par jour. En cas de réponse insuffisante après plusieurs semaines de traitement à la dose recommandée, certains patients peuvent tirer bénéfice d'une augmentation progressive de dose par palier de 10 mg, jusqu'à un maximum de 50 mg par jour.\n\nL'utilisation à long terme doit être régulièrement évaluée (voir rubrique 5.1).",
+        "date_notification": "2026-09-21",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/62/60546662.html"
+      },
+      {
+        "numero": 4,
+        "contexte": "PAROXÉTINE – PAROXETINE VIATRIS 20 mg, comprimé pelliculé sécable > 4.2 Posologie et mode d'administration > Posologie > Trouble anxiété sociale/phobie sociale",
+        "texte": "La posologie recommandée est de 20 mg par jour. En cas de réponse insuffisante après plusieurs semaines de traitement à la dose recommandée, certains patients peuvent tirer bénéfice d'une augmentation progressive de dose par palier de 10 mg, jusqu'à un maximum de 50 mg par jour.\n\nL'utilisation à long terme doit être régulièrement évaluée (voir rubrique 5.1).",
+        "date_notification": "2026-09-21",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/62/60546662.html"
+      },
+      {
+        "numero": 5,
+        "contexte": "SERTRALINE – SERTRALINE BIOGARAN 50 mg, gélule > 4.2 Posologie et mode d'administration > Posologie",
+        "texte": "La sertraline doit être administrée une fois par jour, le matin ou le soir.\n\nLes gélules de sertraline doivent être administrées pendant le repas.",
+        "date_notification": "2025-07-16",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/93/63063793.html"
+      }
+    ]
+  },
+  {
+    "theme": "Interaction",
+    "question": "Miansérine et Plaquenil ?",
+    "reponse": "La marque **Plaquenil** contient l'**hydroxychloroquine**, qui est mentionnée dans le passage [1] comme un médicament **déconseillé en association avec la miansérine** en raison du risque de torsades de pointes.\n\n[1]",
+    "passages": [
+      {
+        "numero": 1,
+        "contexte": "MIANSÉRINE – MIANSERINE VIATRIS 10 mg, comprimé pelliculé > 4.5 Interactions avec d'autres médicaments et autres formes d'interactions > Associations déconseillées > Médicaments susceptibles d'allonger la durée de l'intervalle QT",
+        "texte": "En raison d'une substitution thérapeutique délicate avec certains médicaments susceptibles d'allonger la durée de l'intervalle QT, l'association avec les médicaments suivant est déconseillée :\n\n- certains médicaments antiparasitaires susceptibles de donner des torsades de pointes (tels que par exemple chloroquine, halofantrine, luméfantrine, pentamidine, l'hydroxychloroquine) ;\n- certains médicaments neuroleptiques susceptibles de donner des torsades de pointes (tels que par exemple la chlorpromazine, halopéridol, pimozide,…) ;\n- l'arsénieux ;\n- la méthadone ;\n- le crizotinib ;\n- ou le cotrimoxazole.",
+        "date_notification": "2025-04-24",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/97/61179297.html"
+      },
+      {
+        "numero": 2,
+        "contexte": "MIANSÉRINE – MIANSERINE VIATRIS 10 mg, comprimé pelliculé > 4.3 Contre-indications",
+        "texte": "Ce médicament NE DOIT JAMAIS être utilisé dans les cas suivants :\n\n- hypersensibilité à la substance active ou à l'un des excipients mentionnés à la rubrique 6.1 ;\n- affection hépatique sévère ;\n- en raison du risque grave majoré de troubles du rythme ventriculaire, notamment de torsades de pointes, l'utilisation de la miansérine est contre-indiquée avec un autre médicament susceptible d'allonger l'intervalle QT, tels que par exemple amiodarone, citalopram, disopyramide, dompéridone, dronédarone, érythromycine, escitalopram, hydroquinidine, hydroxyzine, méquitazine, moxifloxacine, quinidine, sotalol, spiramycine IV et voie orale.",
+        "date_notification": "2025-04-24",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/97/61179297.html"
+      },
+      {
+        "numero": 3,
+        "contexte": "MIANSÉRINE – MIANSERINE VIATRIS 10 mg, comprimé pelliculé > 4.5 Interactions avec d'autres médicaments et autres formes d'interactions > Associations à prendre en compte",
+        "texte": "Autres dépresseurs du système nerveux central : dérivés morphiniques (analgésiques, antitussifs et traitements de substitution) ; barbituriques ; benzodiazépines ; anxiolytiques autres que benzodiazépines : carbamates, captodiame, étifoxine ; hypnotiques ; neuroleptiques ; antihistaminiques H1 sédatifs ; antihypertenseurs centraux ; baclofène ; thalidomide.\n\nMajoration de la dépression centrale. L'altération de la vigilance peut rendre dangereuses la conduite de véhicules et l'utilisation de machines.",
+        "date_notification": "2025-04-24",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/97/61179297.html"
+      },
+      {
+        "numero": 4,
+        "contexte": "MIANSÉRINE – MIANSERINE VIATRIS 10 mg, comprimé pelliculé > 4.8 Effets indésirables",
+        "texte": "Les effets indésirables dans le tableau ci-dessous ont été recueillis au cours des essais cliniques avec MIANSERINE VIATRIS et depuis sa commercialisation. Les effets indésirables sont classés par classes systèmes organes en appliquant les conventions suivantes :\n\n- très fréquent (≥ 1/10),\n- fréquent (≥ 1/100, < 1/10),\n- peu fréquent (≥ 1/1 000, < 1/100),\n- rare (≥ 1/10 000, < 1/1 000),\n- très rare (< 1/10 000),\n- fréquence indéterminée (ne peut être estimée sur la base des données disponibles).\n\nLes effets indésirables les plus fréquemment rapportés sous MIANSERINE VIATRIS sont prise de poids, somnolence, élévation des enzymes hépatiques et œdèmes.\n\nClasses de systèmes d'organes\nAffections […]",
+        "date_notification": "2025-04-24",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/97/61179297.html"
+      },
+      {
+        "numero": 5,
+        "contexte": "MIANSÉRINE – MIANSERINE VIATRIS 10 mg, comprimé pelliculé > 4.5 Interactions avec d'autres médicaments et autres formes d'interactions > Associations déconseillées > Antiépileptiques inducteurs du CYP3A4",
+        "texte": "La prise concomitante de médicaments antiépileptiques inducteurs du CYP3A4 (tels que la phénytoïne et la carbamazépine), peut diminuer les taux plasmatiques de miansérine. Un ajustement de la posologie doit être envisagé lorsqu'une association avec ces médicaments est initiée ou arrêtée.",
+        "date_notification": "2025-04-24",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/97/61179297.html"
+      }
+    ]
+  },
+  {
+    "theme": "Contre-indication",
+    "question": "Daktarin gel buccal chez un diabétique sous gliclazide ?",
+    "reponse": "Le passage [1] mentionne le **gliclazide** (GLICLAZIDE BIOGARAN) et précise que le **miconazole** (voie générale ou gel buccal) est **contre-indiqué** en raison d'un risque d'**augmentation majeure de l'effet hypoglycémiant**, pouvant entraîner des hypoglycémies sévères, voire un coma.\n\nDonc, **Daktarin (miconazole) gel buccal est contre-indiqué** avec le gliclazide. [1]",
+    "passages": [
+      {
+        "numero": 1,
+        "contexte": "GLICLAZIDE – GLICLAZIDE BIOGARAN 60 mg, comprimé sécable à libération modifiée > 4.5 Interactions avec d'autres médicaments et autres formes d'interactions > 1. Les produits suivants sont susceptibles de majorer l'hypoglycémie > Associations contre-indiquées > Miconazole (voie générale, gel buccal)",
+        "texte": "Augmentation de l'effet hypoglycémiant avec survenue possible de manifestations hypoglycémiques, voire de coma.",
+        "date_notification": "2023-09-28",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/69/69257869.html"
+      },
+      {
+        "numero": 2,
+        "contexte": "GLICLAZIDE – GLICLAZIDE BIOGARAN 60 mg, comprimé sécable à libération modifiée > 4.3 Contre-indications",
+        "texte": "- Hypersensibilité à la substance active, aux autres sulfonylurées, aux sulfamides ou à l'un des excipients mentionnés à la rubrique 6.1 ;\n- diabète de type 1 ;\n- pré-coma et coma diabétiques, acido-cétose diabétique ;\n- insuffisances rénale ou hépatique sévères : dans ces situations, il est recommandé de recourir à l'insuline ;\n- traitement par le miconazole (voir rubrique 4.5) ;\n- allaitement (voir rubrique 4.6).",
+        "date_notification": "2023-09-28",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/69/69257869.html"
+      },
+      {
+        "numero": 3,
+        "contexte": "GLICLAZIDE – GLICLAZIDE BIOGARAN 60 mg, comprimé sécable à libération modifiée > 4.5 Interactions avec d'autres médicaments et autres formes d'interactions > 1. Les produits suivants sont susceptibles de majorer l'hypoglycémie > Associations faisant l'objet de précautions d'emploi > Du fait de la majoration de l'effet hypoglycémiant, dans certains cas, des hypoglycémies peuvent survenir lors d'un traitement concomitant par les médicaments suivants",
+        "texte": "Autres antidiabétiques (insuline, acarbose, metformine, thiazolidinediones, inhibiteurs de la dipeptidyl peptidase-4, agonistes des récepteurs GLP-1), bêta-bloquants, fluconazole, inhibiteurs de l'enzyme de conversion (captopril, énalapril), antagonistes des recepteurs-H2, IMAO, sulfonamides, clarithromycine et anti-inflammatoires non stéroïdiens.",
+        "date_notification": "2023-09-28",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/69/69257869.html"
+      },
+      {
+        "numero": 4,
+        "contexte": "GLICLAZIDE – GLICLAZIDE BIOGARAN 60 mg, comprimé sécable à libération modifiée > 4.5 Interactions avec d'autres médicaments et autres formes d'interactions > 2. Les produits suivants risquent d'entraîner une augmentation de la glycémie > Associations déconseillées > Danazol",
+        "texte": "Effet diabétogène du danazol.\n\nSi l'association ne peut être évitée, prévenir le patient et renforcer la surveillance glycémique et urinaire.\n\nAdapter éventuellement la posologie de l'antidiabétique pendant le traitement par le danazol et après son arrêt.",
+        "date_notification": "2023-09-28",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/69/69257869.html"
+      },
+      {
+        "numero": 5,
+        "contexte": "GLICLAZIDE – GLICLAZIDE BIOGARAN 60 mg, comprimé sécable à libération modifiée > 4.5 Interactions avec d'autres médicaments et autres formes d'interactions > 2. Les produits suivants risquent d'entraîner une augmentation de la glycémie > Associations faisant l'objet de précautions d'emploi > Glucocorticoïdes (voies générale et locale : intra-articulaire, cutanée et lavement rectal) et tétracosactide",
+        "texte": "Elévation de la glycémie avec parfois cétose (diminution de la tolérance aux glucides par les corticoïdes).\n\nPrévenir le patient et renforcer la surveillance glycémique, surtout en début de traitement. Adapter éventuellement la posologie de l'antidiabétique pendant le traitement par les corticoïdes et après leur arrêt.",
+        "date_notification": "2023-09-28",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/69/69257869.html"
+      }
+    ]
+  },
+  {
+    "theme": "Information absente",
+    "question": "À quelle dose commencer l'Ozempic ?",
+    "reponse": "Aucune information concernant **Ozempic (sémaglutide)** n'est disponible dans les passages fournis.",
+    "passages": [
+      {
+        "numero": 1,
+        "contexte": "OXAZÉPAM – SERESTA 10 mg, comprimé > 4.2 Posologie et mode d'administration > Posologie",
+        "texte": "Dans tous les cas, le traitement sera initié à la dose efficace la plus faible et la dose maximale ne sera pas dépassée.\n\nLa posologie habituelle chez l'adulte est :\n\nEn anxiété en pratique : 2 à 6 comprimés par jour (20 à 60 mg), répartis en plusieurs prises, par exemple, 1 comprimé le matin, 1 comprimé à midi, 2 comprimés le soir.\n\nD'une manière générale, réserver la prise la plus importante pour le soir.\n\nDans les cas sévères et en psychiatrie, où des posologies plus élevées peuvent être justifiées, utiliser les comprimés dosés à 50 mg.\n\nSevrage alcoolique : 15 à 30 mg 3 ou 4 fois par jour.\n\nChez le sujet âgé, l'insuffisant rénal : il est recommandé de diminuer la posologie, de moitié […]",
+        "date_notification": "2026-08-11",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/75/68269975.html"
+      },
+      {
+        "numero": 2,
+        "contexte": "LORAZÉPAM – LORAZEPAM VIATRIS 1 mg, comprimé pelliculé sécable > 4.2 Posologie et mode d'administration > Dose",
+        "texte": "Dans tous les cas, le traitement sera initié à la dose efficace la plus faible et la dose maximale ne sera pas dépassée.\n\nLa posologie habituelle chez l'adulte est :\n\n- les premiers jours du traitement :\n- 1/2 comprimé le matin (0,5 mg)\n- 1/2 comprimé à midi (0,5 mg)\n- 1 comprimé le soir (1 mg)\n- les jours suivants : la posologie sera adaptée, graduellement, en fonction de l'évolution (posologie quotidienne moyenne : 2 à 4 comprimés, soit 2 à 4 mg par jour).\n\nChez l'enfant, le sujet âgé, l'insuffisant rénal ou l'insuffisant hépatique : il est recommandé de diminuer la posologie, de moitié par exemple.\n\nDans les cas sévères et en psychiatrie, où des posologies plus élevées peuvent être […]",
+        "date_notification": "2026-10-30",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/28/62505828.html"
+      },
+      {
+        "numero": 3,
+        "contexte": "OMÉPRAZOLE – OMEPRAZOLE VIATRIS 20 mg, gélule gastro-résistante > 4.2 Posologie et mode d'administration > Posologie > Traitement du syndrome de Zollinger-Ellison",
+        "texte": "Chez les patients ayant un syndrome de Zollinger-Ellison, la posologie doit être ajustée individuellement et le traitement poursuivi aussi longtemps que nécessaire. La dose initiale journalière recommandée est 60 mg d'OMEPRAZOLE. Tous les patients ayant une maladie sévère et une réponse inadaptée aux autres traitements ont été efficacement contrôlés, et plus de 90 % d'entre eux ont été maintenus à des doses comprises entre 20 et 120 mg d'OMEPRAZOLE par jour. Pour des posologies supérieures à 80 mg par jour, la dose journalière devra être divisée et donnée en 2 prises.",
+        "date_notification": "2023-08-16",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/60/69291960.html"
+      },
+      {
+        "numero": 4,
+        "contexte": "OXYCODONE – OXYNORMORO 5 mg, comprimé orodispersible > 4.2 Posologie et mode d'administration > Posologie initiale > Patients âgés, patients amaigris",
+        "texte": "L'administration d'oxycodone doit être prudente. Débuter le traitement à la dose la plus faible, 5 mg toutes les 4 à 6 heures afin de minimiser l'incidence des effets indésirables. La dose sera ensuite ajustée individuellement en fonction de l'état clinique du patient.",
+        "date_notification": "2025-08-04",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/15/61007415.html"
+      },
+      {
+        "numero": 5,
+        "contexte": "ZOPICLONE – ZOPICLONE BIOGARAN 7,5 mg, comprimé pelliculé sécable > 4.2 Posologie et mode d'administration > Posologie > Dose",
+        "texte": "Dans tous les cas, le traitement sera initié à la dose efficace la plus faible et la dose maximale ne sera pas dépassée.\n\nZOPICLONE BIOGARAN doit être pris en une seule prise le soir au coucher au lit, et ne doit pas être ré-administré durant la même nuit.\n\nLe dosage à 3,75 mg est plus particulièrement adapté au sujet âgé de plus de 65 ans et aux populations à risque.\n\nLa posologie habituelle est :\n\n- adulte de moins de 65 ans : 7,5 mg par jour ;\n- patient âgé de plus de 65 ans : la posologie recommandée est de 3,75 mg par jour et ne peut être qu'exceptionnellement portée à 7,5 mg ;\n- sujet insuffisant hépatique ou en cas d'insuffisance respiratoire modérée : la posologie recommandée est de […]",
+        "date_notification": "2022-06-02",
+        "url_source": "https://annexes.cellar-c2.services.clever-cloud.com/rcp/87/62048087.html"
+      }
+    ]
+  }
+]
