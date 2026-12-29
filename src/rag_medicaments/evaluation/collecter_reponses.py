@@ -71,7 +71,7 @@ def collecter_reponses(
             modele=modele,
             reranker=reranker,
             marques=marques,
-            client_ollama=client_ollama,
+            client_llm=client_ollama,
             question=question["question"],
         )
         rang = trouver_rang(reponse.passages, question["attendus"])

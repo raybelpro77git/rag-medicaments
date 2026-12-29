@@ -6,7 +6,8 @@ from ollama import Client
 from qdrant_client import QdrantClient, models
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
-from rag_medicaments.generation.reponse import generer_reponse
+from rag_medicaments.generation.mistral import ClientMistral
+from rag_medicaments.generation.reponse import MODELE_LLM, generer_reponse
 from rag_medicaments.recherche.marques import ajouter_molecules
 from rag_medicaments.recherche.reranking import trouver_passages
 
@@ -29,8 +30,9 @@ def repondre(
     modele: SentenceTransformer,
     reranker: CrossEncoder,
     marques: dict[str, str],
-    client_ollama: Client,
+    client_llm: Client | ClientMistral,
     question: str,
+    modele_llm: str = MODELE_LLM,
 ) -> Reponse:
     """Cherche les passages utiles, puis fait rédiger la réponse par le LLM.
 
@@ -42,14 +44,15 @@ def repondre(
         modele: Modèle d'embeddings renvoyé par charger_modele.
         reranker: Modèle renvoyé par charger_reranker.
         marques: Dictionnaire renvoyé par charger_marques.
-        client_ollama: Connexion à Ollama, qui doit être lancé sur l'ordinateur.
+        client_llm: Connexion à Ollama ou à Mistral.
         question: Question posée par l'utilisateur.
+        modele_llm: Nom du modèle, chez Ollama ou chez Mistral.
 
     Returns:
         La réponse et les passages qui ont servi à l'écrire.
     """
     passages = trouver_passages(client_qdrant, modele, reranker, marques, question)
     completee = ajouter_molecules(question, marques)
-    texte = generer_reponse(client_ollama, completee, passages)
+    texte = generer_reponse(client_llm, completee, passages, modele_llm)
 
     return Reponse(texte=texte, passages=passages)
