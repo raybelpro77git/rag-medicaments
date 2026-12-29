@@ -14,6 +14,30 @@ TEMPERATURE = 0
 # 4 096 sur une carte de 8 Go
 LONGUEUR_CONTEXTE = 8192
 
+OPTIONS: dict[str, float] = {
+    "temperature": TEMPERATURE,
+    "num_ctx": LONGUEUR_CONTEXTE,
+}
+
+
+def construire_messages(
+    question: str, passages: list[models.ScoredPoint]
+) -> list[dict[str, str]]:
+    """Prépare les deux messages envoyés au LLM.
+
+    Args:
+        question: Question posée par l'utilisateur.
+        passages: Passages renvoyés par trouver_passages.
+
+    Returns:
+        La consigne, puis les passages et la question.
+    """
+    # La consigne d'abord : c'est le format appris par Ministral
+    return [
+        {"role": "system", "content": CONSIGNE_REPONSE},
+        {"role": "user", "content": construire_prompt(question, passages)},
+    ]
+
 
 def generer_reponse(
     client: Client,
@@ -32,23 +56,10 @@ def generer_reponse(
     Returns:
         Le texte de la réponse.
     """
-    prompt = construire_prompt(question, passages)
-
-    # La consigne d'abord : c'est le format appris par Ministral
-    messages: list[dict[str, str]] = [
-        {"role": "system", "content": CONSIGNE_REPONSE},
-        {"role": "user", "content": prompt},
-    ]
-
-    options: dict[str, float] = {
-        "temperature": TEMPERATURE,
-        "num_ctx": LONGUEUR_CONTEXTE,
-    }
-
     resultat = client.chat(
         model=modele_llm,
-        messages=messages,
-        options=options,
+        messages=construire_messages(question, passages),
+        options=OPTIONS,
     )
 
     return resultat.message.content
