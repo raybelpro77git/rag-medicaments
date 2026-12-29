@@ -1,0 +1,191 @@
+molecule,nb_boites,nb_medicaments,code_cis,denomination,voies_administration,groupe
+DIAZÉPAM,4590899,6,68176802,"DIAZEPAM TEVA 10 mg, comprimé",orale,entrainement
+AMPHOTÉRICINE B,4565173,2,64346723,"FUNGIZONE 10 %, suspension buvable",orale,entrainement
+TAMSULOSINE,4553693,19,65823679,"TAMSULOSINE BIOGARAN L.P. 0,4 mg, gélule à libération prolongée",orale,entrainement
+PROPRANOLOL,4340390,7,67122698,"PROPRANOLOL BIOGARAN 40 mg, comprimé sécable",orale,entrainement
+PRAVASTATINE,4287217,34,69511004,"PRAVASTATINE BIOGARAN 20 mg, comprimé pelliculé sécable",orale,entrainement
+CYAMÉMAZINE,4231958,9,65915266,"CYAMEMAZINE VIATRIS 25 mg, comprimé pelliculé sécable",orale,mesure
+URAPIDIL,4185359,18,66933317,"EUPRESSYL LP 60 mg, gélule à libération prolongée",orale,entrainement
+DULOXÉTINE,4049247,20,65419882,"DULOXETINE BIOGARAN 60 mg, gélule gastro-résistante",orale,entrainement
+SPIRONOLACTONE,4029844,27,60625921,"SPIRONOLACTONE BIOGARAN 25 mg, comprimé sécable",orale,entrainement
+DEXTROMÉTHORPHANE,3854021,6,65799705,"DEXTROMETHORPHANE BIOGARAN 1,5 mg/mL SANS SUCRE, solution buvable édulcorée au maltitol liquide et à la saccharine sodique",orale,mesure
+MONTÉLUKAST,3684855,23,64723206,"MONTELUKAST VIATRIS 10 mg, comprimé pelliculé",orale,entrainement
+"ISPAGHUL (GRAINE D'), TÉGUMENT DE LA",3663013,2,67437758,"SPAGULAX SANS SUCRE, poudre effervescente pour suspension buvable en sachet-dose",orale,entrainement
+CANDÉSARTAN CILEXÉTIL,3638358,39,67283331,"CANDESARTAN BIOGARAN 8 mg, comprimé sécable",orale,entrainement
+ACÉTATE DE FLÉCAÏNIDE,3629640,25,64631754,"FLECAINIDE BIOGARAN LP 100 mg, gélule à libération prolongée",orale,entrainement
+SITAGLIPTINE,3625213,26,69288409,"SITAGLIPTINE BGR 100 mg, comprimé pelliculé",orale,entrainement
+AMITRIPTYLINE,3591250,6,68969066,"LAROXYL 40 mg/ml, solution buvable",orale,mesure
+RABÉPRAZOLE,3565075,21,67462665,"RABEPRAZOLE BGR 20 mg, comprimé gastrorésistant",orale,mesure
+BACLOFÈNE,3558492,10,64073783,"BACLOFENE ZENTIVA 10 mg, comprimé sécable",orale,entrainement
+BENSÉRAZIDE + LÉVODOPA,3508438,8,65122219,"MODOPAR 125 (100 mg/25 mg), gélule",orale,mesure
+OXOMÉMAZINE,3491632,15,60035924,"OXOMEMAZINE VIATRIS 0,33 mg/mL SANS SUCRE, solution buvable édulcorée à l'acésulfame potassique",orale,mesure
+SILODOSINE,3488993,14,60021928,"SILODOSINE VIATRIS 8 mg, gélule",orale,entrainement
+MÉTHYLPHÉNIDATE,3429227,29,60059081,"RITALINE 10 mg, comprimé sécable",orale,entrainement
+PRAZÉPAM,3364590,5,67086191,"PRAZEPAM BIOGARAN 10 mg, comprimé",orale,entrainement
+ACÉTYLLEUCINE,3355524,2,68276457,"TANGANIL 500 mg, comprimé",orale,entrainement
+CYANOCOBALAMINE,3214054,2,65647512,"VITAMINE B12 GERDA 1000 µg/4 ml, solution injectable (IM) et buvable",intramusculaire;orale,mesure
+PALMIER DE FLORIDE (SERENOA REPENS (W.BARTRAM) SMALL.) (EXTRAIT DU FRUIT DE),3210553,1,63398507,"PERMIXON 160 mg, gélule",orale,entrainement
+AMIODARONE,3159813,9,67745624,"AMIODARONE BIOGARAN 200 mg, comprimé sécable",orale,entrainement
+GABAPENTINE,3155855,49,63482859,"GABAPENTINE VIATRIS 300 mg, gélule",orale,entrainement
+ATÉNOLOL,3122435,22,67005951,"ATENOLOL VIATRIS 50 mg, comprimé pelliculé sécable",orale,entrainement
+NICARDIPINE,2974449,2,69198890,"LOXEN LP 50 mg, gélule à libération prolongée",orale,entrainement
+QUÉTIAPINE,2932604,36,69054687,"QUETIAPINE VIATRIS LP 50 mg, comprimé à libération prolongée",orale,mesure
+SOTALOL,2921225,15,61678318,"SOTALOL BIOGARAN 80 mg, comprimé sécable",orale,entrainement
+FLURBIPROFÈNE,2743972,3,61032482,"ANTADYS 100 mg, comprimé pelliculé",orale,entrainement
+RISPÉRIDONE,2735991,55,64714709,"RISPERIDONE BIOGARAN 1 mg, comprimé pelliculé sécable",orale,entrainement
+SULFAMÉTHOXAZOLE + TRIMÉTHOPRIME,2660771,4,67891013,"COTRIMOXAZOLE TEVA 800 mg/160 mg, comprimé",orale,entrainement
+DIOSMECTITE,2617540,2,66221405,"DIOSMECTITE VIATRIS 3 g, poudre pour suspension buvable en sachet",orale,mesure
+CEFPODOXIME,2609748,18,64586017,"CEFPODOXIME BIOGARAN 100 mg, comprimé pelliculé",orale,entrainement
+FÉBUXOSTAT,2596405,18,67508504,"FEBUXOSTAT BIOGARAN 80 mg, comprimé pelliculé",orale,entrainement
+ACIDE VALPROÏQUE + VALPROATE DE SODIUM,2573471,6,61358994,"DEPAKINE CHRONO 500 mg, comprimé pelliculé sécable à libération prolongée",orale,entrainement
+SOLIFÉNACINE,2483244,26,67637196,"SOLIFENACINE VIATRIS 5 mg, comprimé pelliculé",orale,entrainement
+ALIMÉMAZINE,2464053,2,66801066,"THERALENE 5 mg, comprimé pelliculé sécable",orale,entrainement
+WARFARINE,2442131,2,64631925,"COUMADINE 2 mg, comprimé sécable",orale,entrainement
+DOXYCYCLINE,2400513,11,68133466,"DOXYCYCLINE VIATRIS 100 mg, comprimé sécable",orale,mesure
+MÉTRONIDAZOLE,2385927,7,68602579,"METRONIDAZOLE BIOGARAN 500 mg, comprimé pelliculé",orale,entrainement
+CÉFIXIME,2343681,11,62217516,"CEFIXIME VIATRIS 200 mg, comprimé pelliculé",orale,entrainement
+HYDROCORTISONE,2318405,2,64124103,"HYDROCORTISONE ROUSSEL 10 mg, comprimé sécable",orale,mesure
+FÉNOFIBRATE,2305025,43,62705088,"FENOFIBRATE VIATRIS 145 mg, comprimé pelliculé",orale,entrainement
+VALSARTAN,2264798,30,66599839,"VALSARTAN VIATRIS 80 mg, comprimé pelliculé sécable",orale,entrainement
+RÉPAGLINIDE,2192196,27,61380446,"REPAGLINIDE VIATRIS 2 mg, comprimé",orale,entrainement
+FLUCONAZOLE,2172937,47,66902357,"OROFLUCO 150 mg, gélule",orale,entrainement
+BÉTAHISTINE,2073733,16,62161697,"BETAHISTINE VIATRIS 24 mg, comprimé",orale,entrainement
+PROGESTÉRONE,2042791,9,68025857,"PROGESTAN 200 mg, capsule molle ou capsule molle vaginale",orale;vaginale,mesure
+VÉRAPAMIL,1975902,11,69166273,"VERAPAMIL VIATRIS LP 240 mg, comprimé pelliculé sécable à libération prolongée",orale,entrainement
+RILMÉNIDINE,1921892,11,67617681,"RILMENIDINE VIATRIS 1 mg, comprimé",orale,entrainement
+CARBAMAZÉPINE,1888875,4,67655493,"TEGRETOL L.P. 400 mg, comprimé pelliculé sécable à libération prolongée",orale,entrainement
+LOXAPINE,1813526,6,64162292,"LOXAPAC 25 mg, comprimé pelliculé",orale,entrainement
+PRÉGABALINE,1790705,56,63897481,"PREGABALINE BIOGARAN 25 mg, gélule",orale,mesure
+FÉSOTÉRODINE,1650331,12,64038921,"FESOTERODINE BIOGARAN LP 4 mg, comprimé à libération prolongée",orale,entrainement
+DYDROGESTÉRONE,1620371,1,64866204,"DUPHASTON 10 mg, comprimé pelliculé",orale,entrainement
+CIPROFLOXACINE,1558647,21,67706265,"CIPROFLOXACINE BIOGARAN 500 mg, comprimé pelliculé sécable",orale,entrainement
+ZOLMITRIPTAN,1521403,20,68354386,"ZOMIGORO 2,5 mg, comprimé orodispersible",orale,entrainement
+LÉTROZOLE,1515366,13,66935695,"LETROZOLE BIOGARAN 2,5 mg, comprimé peliculé",orale,entrainement
+DUTASTÉRIDE,1510923,11,60008724,"DUTASTERIDE VIATRIS 0,5 mg, capsule molle",orale,entrainement
+INDAPAMIDE,1478220,11,69477687,"INDAPAMIDE VIATRIS LP 1,5 mg, comprimé pelliculé à libération prolongée",orale,entrainement
+MÉTOCLOPRAMIDE,1452830,3,63076709,"METOCLOPRAMIDE VIATRIS 10 mg, comprimé sécable",orale,entrainement
+CLOZAPINE,1421833,16,64814983,"CLOZAPINE VIATRIS 100 mg, comprimé sécable",orale,mesure
+ACÉBUTOLOL,1409274,18,65637614,"ACEBUTOLOL BIOGARAN 200 mg, comprimé pelliculé",orale,mesure
+CLOMIPRAMINE,1382303,6,63066063,"CLOMIPRAMINE VIATRIS 75 mg, comprimé pelliculé sécable",orale,mesure
+TELMISARTAN,1362360,16,65259207,"TELMISARTAN VIATRIS 40 mg, comprimé",orale,mesure
+ÉLÉTRIPTAN,1343419,14,69046879,"ELETRIPTAN BGR 40 mg, comprimé pelliculé",orale,entrainement
+OLANZAPINE,1342364,43,61810086,"OLANZAPINE BIOGARAN 10 mg, comprimé enrobé",orale,entrainement
+HYDROXYCHLOROQUINE,1322111,1,67767535,"PLAQUENIL 200 mg, comprimé pelliculé",orale,entrainement
+TROPATÉPINE,1315370,1,66631817,"LEPTICUR 10 mg, comprimé",orale,entrainement
+LÉVOFLOXACINE,1289441,12,65819403,"LEVOFLOXACINE VIATRIS 500 mg, comprimé pelliculé sécable",orale,entrainement
+PANCRÉATINE,1284177,4,61529057,"CREON 25 000 U, gélule gastro-résistante",orale,entrainement
+CLORAZÉPATE DIPOTASSIQUE,1225641,3,67956742,"TRANXENE 10 mg, gélule",orale,mesure
+ONDANSÉTRON,1216218,20,61092935,"ONDANSETRON VIATRIS 8 mg, comprimé orodispersible",orale,entrainement
+CLINDAMYCINE,1177876,5,64829519,"DALACINE 300 mg, gélule",orale,entrainement
+TRIHEXYPHÉNIDYLE,1176592,5,66238671,"PARKINANE LP 5 mg, gélule à libération prolongée",orale,mesure
+FLUINDIONE,1167149,1,68133651,"PREVISCAN 20 mg, comprimé quadrisécable",orale,entrainement
+ACIDE TRANEXAMIQUE,1166303,3,61224073,"EXACYL 500 mg, comprimé pelliculé",orale,entrainement
+CALCIFÉDIOL,1148591,4,60748767,"CALCIFEDIOL GERDA 15 mg/100 mL, solution buvable en gouttes",orale,entrainement
+ÉPLÉRÉNONE,1143815,23,61415580,"EPLERENONE BIOGARAN 25 mg, comprimé pelliculé",orale,entrainement
+TOPIRAMATE,1143761,14,68987922,"EPITOMAX 25 mg, gélule",orale,entrainement
+GLIMÉPIRIDE,1138171,40,68220857,"GLIMEPIRIDE VIATRIS 2 mg, comprimé",orale,entrainement
+ARIPIPRAZOLE,1134194,40,68240614,"ARIPIPRAZOLE BIOGARAN 5 mg, comprimé",orale,mesure
+MÉTOPROLOL,1119383,13,64930518,"METOPROLOL SANDOZ 50 mg, comprimé",orale,entrainement
+DILTIAZEM,1104564,17,63692245,"TILDIEM 60 mg, comprimé",orale,entrainement
+ÉNALAPRIL,1099407,17,65306863,"ENALAPRIL VIATRIS 20 mg, comprimé sécable",orale,entrainement
+HYDROXYCARBAMIDE,1087544,1,69700567,"HYDREA 500 mg, gélule",orale,entrainement
+IVERMECTINE,1045234,10,65078623,"IVERMECTINE VIATRIS 3 mg, comprimé",orale,entrainement
+ZINC,1038867,3,63270308,"RUBOZINC 15 mg, gélule",orale,entrainement
+CHLORURE DE TROSPIUM,1025289,3,65365616,"TROSPIPHARM 20 mg, comprimé pelliculé",orale,entrainement
+LITHIUM,1023478,2,67292476,"TERALITHE LP 400 mg, comprimé sécable à libération prolongée",orale,entrainement
+CLOBAZAM,1018059,3,62905911,"URBANYL 10 mg, comprimé sécable",orale,entrainement
+L-CARNITINE,986076,1,67578132,"LEVOCARNIL 100 mg/ml, solution buvable",orale,mesure
+BUSPIRONE,968678,2,63305905,"BUSPIRONE SANDOZ 10 mg, comprimé sécable",orale,entrainement
+CLARITHROMYCINE,936883,33,61904023,"CLARITHROMYCINE VIATRIS 500 mg, comprimé pelliculé",orale,mesure
+ALFACALCIDOL,931682,6,64856637,"UN ALFA 1 microgramme, capsule orale",orale,entrainement
+ACÉTATE D'ALPHA-TOCOPHÉROL,929421,2,67657448,"TOCO 500 mg, capsule molle",orale,entrainement
+BROMURE DE PYRIDOSTIGMINE,923717,2,67013510,"MESTINON 60 mg, comprimé enrobé",orale,entrainement
+LOSARTAN,910166,23,65657232,"LOSARTAN VIATRIS 50 mg, comprimé pelliculé sécable",orale,mesure
+DOMPÉRIDONE,907806,8,66398576,"DOMPERIDONE VIATRIS 10 mg, comprimé pelliculé",orale,entrainement
+PIROXICAM,904211,6,68626690,"BREXIN 20 mg, comprimé sécable",orale,entrainement
+ACIDE RISÉDRONIQUE,898825,13,64392560,"ACTONEL 35 mg, comprimé gastro-résistant",orale,mesure
+PHÉNOXYMÉTHYLPÉNICILLINE,894303,1,67151899,"ORACILLINE 1 000 000 UI, comprimé sécable",orale,entrainement
+HALOPÉRIDOL,889549,3,61697400,"HALDOL 5 mg, comprimé",orale,entrainement
+CÉLÉCOXIB,889218,17,67058644,"CELECOXIB BIOGARAN 200 mg, gélule",orale,entrainement
+LÉVÉTIRACÉTAM,880327,36,64718764,"LEVETIRACETAM BIOGARAN 500 mg, comprimé pelliculé sécable",orale,entrainement
+PIVMÉCILLINAM,879487,1,60670489,"SELEXID 200 mg, comprimé pelliculé",orale,mesure
+CLOTIAZÉPAM,869410,2,65558647,"VERATRAN 5 mg, comprimé",orale,entrainement
+NICORANDIL,845914,11,62411713,"NICORANDIL VIATRIS 10 mg, comprimé sécable",orale,mesure
+ACIDE URSODÉSOXYCHOLIQUE,829867,10,66830922,"URSOLVAN 200 mg, gélule",orale,mesure
+ISOTRÉTINOÏNE,824667,16,69164379,"CURACNE 20 mg, capsule molle",orale,entrainement
+NYSTATINE,821320,1,62250594,"MYCOSTATINE 100 000 UI/ml, suspension buvable",orale,entrainement
+PRAMIPEXOLE,814183,17,67516383,"PRAMIPEXOLE BIOGARAN 0,18 mg, comprimé",orale,entrainement
+CARBIMAZOLE,813758,2,63839179,"NEO-MERCAZOLE 5 mg, comprimé",orale,entrainement
+NITROFURANTOÏNE,813027,1,62013296,"FURADANTINE 50 mg, gélule",orale,entrainement
+FINASTÉRIDE,804919,12,67145743,"FINASTERIDE VIATRIS 5 mg, comprimé pelliculé",orale,entrainement
+LOPRAZOLAM,796468,1,69071035,"HAVLANE, comprimé sécable",orale,entrainement
+TERBINAFINE,792954,9,60274536,"TERBINAFINE VIATRIS 250 mg, comprimé",orale,mesure
+ALBENDAZOLE,778930,2,65565944,"ZENTEL 400 mg, comprimé",orale,entrainement
+ROPINIROLE,775739,44,61206381,"ROPINIROLE VIATRIS 0,50 mg, comprimé pelliculé",orale,entrainement
+POLYSTYRÈNE SULFONATE DE SODIUM,746914,3,67499717,"KAYEXALATE, poudre pour suspension orale et rectale",orale;rectale,mesure
+APRÉPITANT,741016,19,69440571,"APREPITANT BIOGARAN 125 mg, gélule et APREPITANT BIOGARAN 80 mg, gélule",orale,mesure
+BROMURE DE PINAVÉRIUM,710597,6,65466316,"PINAVERIUM VIATRIS 100 mg, comprimé pelliculé",orale,entrainement
+FLUBENDAZOLE,705874,2,68636624,"FLUVERMAL 2 POUR CENT, suspension buvable",orale,entrainement
+MÉSALAZINE,702438,11,62217530,"PENTASA 2 g, granulés en sachet-dose",orale,mesure
+ACIDE TIAPROFÉNIQUE,675087,2,61184134,"SURGAM 200 mg, comprimé sécable",orale,entrainement
+LÉVOMÉPROMAZINE,672806,3,67348996,"NOZINAN 25 mg, comprimé pelliculé sécable",orale,entrainement
+DABIGATRAN ÉTEXILATE,644712,12,68417210,"DABIGATRAN ETEXILATE BIOGARAN 150 mg, gélule",orale,entrainement
+VILDAGLIPTINE,641990,9,61163720,"VILDAGLIPTINE VIATRIS 50 mg, comprimé",orale,entrainement
+ACÉTAZOLAMIDE,640774,1,68693244,"DIAMOX 250 mg, comprimé sécable",orale,mesure
+GOMME GUAR + HYDROXYDE DE MAGNÉSIUM + OXYDE D'ALUMINIUM + PHOSPHATE D'ALUMINIUM,638348,2,68966337,"MOXYDAR, comprimé pour suspension buvable",orale,entrainement
+CÉLIPROLOL,636233,10,60702983,"CELIPROLOL VIATRIS 200 mg, comprimé pelliculé sécable",orale,entrainement
+CÉFUROXIME,631795,11,67104586,"CEFUROXIME VIATRIS 250 mg, comprimé enrobé",orale,entrainement
+DIGOXINE,625799,3,63593820,"HEMIGOXINE NATIVELLE 0,125 mg, comprimé",orale,entrainement
+CARVÉDILOL,621453,15,63476315,"CARVEDILOL VIATRIS 6,25 mg, comprimé pelliculé sécable",orale,entrainement
+FEXOFÉNADINE,619124,6,68261117,"FEXOFENADINE BIOGARAN 180 mg, comprimé pelliculé",orale,entrainement
+AMISULPRIDE,617435,26,63490375,"AMISULPRIDE VIATRIS 100 mg, comprimé sécable",orale,entrainement
+DIÉNOGEST,606672,5,69304991,"SAWIS 2 mg, comprimé",orale,entrainement
+TAMOXIFÈNE,565390,14,60230550,"TAMOXIFENE BIOGARAN 20 mg, comprimé",orale,mesure
+TIAPRIDE,561304,4,68912300,"TIAPRIDE VIATRIS 100 mg, comprimé sécable",orale,entrainement
+RUPATADINE,556320,6,65001388,"RUPATADINE VIATRIS 10 mg, comprimé",orale,entrainement
+MIDODRINE,551393,6,62930672,"MIDODRINE VIATRIS 2,5 mg, comprimé",orale,entrainement
+LACTITOL,548565,3,66100784,"IMPORTAL 10 g, poudre pour solution buvable en sachet",orale,entrainement
+CLONAZÉPAM,540921,2,61496251,"RIVOTRIL 2,5 mg/ml, solution buvable en goutte",orale,entrainement
+COLCHICINE,538045,1,68066715,"COLCHICINE OPOCALCIUM 1 mg, comprimé sécable",orale,entrainement
+ACÉTATE D'ULIPRISTAL,501162,3,65403127,"ULIPRISTAL ACETATE VIATRIS 30 mg, comprimé pelliculé",orale,entrainement
+EMTRICITABINE + TÉNOFOVIR DISOPROXIL,473704,7,62966914,"EMTRICITABINE/TENOFOVIR DISOPROXIL TEVA 200 mg/245 mg, comprimé pelliculé",orale,entrainement
+PHÉNOBARBITAL,464485,3,61475588,"GARDENAL 100 mg, comprimé",orale,entrainement
+OXYBUTYNINE,463534,5,61716904,"OXYBUTYNINE VIATRIS 5 mg, comprimé sécable",orale,entrainement
+ROXITHROMYCINE,461878,9,61042206,"ROXITHROMYCINE BIOGARAN 150 mg, comprimé pelliculé",orale,entrainement
+DOXAZOSINE,456994,5,66978789,"DOXAZOSINE SUBSTIPHARM LP 8 mg, comprimé à libération prolongée",orale,entrainement
+MOLSIDOMINE,456187,4,62011103,"MOLSIDOMINE BIOGARAN 2 mg, comprimé sécable",orale,entrainement
+TACROLIMUS,450274,12,61217812,"PROGRAF 1 mg, gélule",orale,mesure
+ACAMPROSATE,436250,3,69724187,"ACAMPROSATE BIOGARAN 333 mg, comprimé pelliculé gastro-résistant",orale,entrainement
+MANIDIPINE,428504,16,66582900,"MANIDIPINE VIATRIS 10 mg, comprimé",orale,entrainement
+ACIDE CITRIQUE + OXYDE DE MAGNÉSIUM LÉGER + PICOSULFATE DE SODIUM,422612,2,68885675,"CITRAFLEET, poudre pour solution buvable en sachet",orale,entrainement
+FLUVASTATINE,421520,7,60852004,"LESCOL L.P. 80 mg, comprimé pelliculé à libération prolongée",orale,entrainement
+ALMOTRIPTAN,414424,8,64099244,"ALMOTRIPTAN BIOGARAN 12,5 mg, comprimé pelliculé",orale,entrainement
+IVABRADINE,402059,15,64725253,"IVABRADINE BIOGARAN 5 mg, comprimé pelliculé sécable",orale,entrainement
+OXCARBAZÉPINE,377965,7,61556061,"TRILEPTAL 300 mg, comprimé pelliculé",orale,entrainement
+ANASTROZOLE,372183,12,67160962,"ANASTROZOLE VIATRIS 1 mg, comprimé pelliculé",orale,mesure
+EXÉMESTANE,371670,11,69225138,"AROMASINE 25 mg, comprimé enrobé",orale,mesure
+SECNIDAZOLE,359451,1,63820798,"SECNOL 2 g, granulés en sachet-dose",orale,entrainement
+GLIBENCLAMIDE,353692,8,65433693,"GLIBENCLAMIDE VIATRIS 5 mg, comprimé sécable",orale,entrainement
+ÉTORICOXIB,349716,14,65612340,"ETORICOXIB BIOGARAN 60 mg, comprimé pelliculé",orale,entrainement
+LISINOPRIL,346180,10,69559554,"LISINOPRIL VIATRIS 20 mg, comprimé sécable",orale,mesure
+PHYTOMÉNADIONE,345201,2,60770621,"VITAMINE K1 CHEPLAPHARM 10 mg/1 ml, solution buvable et injectable",intramusculaire;intraveineuse;orale,mesure
+ACIDE ALENDRONIQUE,339584,9,63174719,"ACIDE ALENDRONIQUE VIATRIS 70 mg, comprimé",orale,entrainement
+ACÉCLOFÉNAC,329884,4,63092688,"ACECLOFENAC VIATRIS 100 mg, comprimé pelliculé",orale,entrainement
+RIZATRIPTAN,319142,10,69505624,"RIZATRIPTAN VIATRIS 10 mg, comprimé orodispersible",orale,entrainement
+THIAMAZOLE,310107,3,62754943,"THYROZOL 5 mg, comprimé pelliculé sécable",orale,entrainement
+AZATHIOPRINE,304016,5,64204250,"IMUREL 50 mg, comprimé pelliculé",orale,entrainement
+LABÉTALOL,299142,1,65193337,"TRANDATE 200 mg, comprimé pelliculé",orale,mesure
+FAMOTIDINE,298135,2,67557907,"FAMOTIDINE EG 40 mg, comprimé pelliculé",orale,entrainement
+CICLOSPORINE,281132,5,63094408,"NEORAL 10 mg, capsule molle",orale,entrainement
+MIZOLASTINE,273725,1,64991179,"MIZOLLEN 10 mg, comprimé à libération modifiée",orale,entrainement
+MÉCLOZINE,267859,1,60456535,"AGYRAX, comprimé sécable",orale,entrainement
+SUMATRIPTAN,266411,3,65103126,"SUMATRIPTAN TEVA 50 mg, comprimé pelliculé sécable",orale,mesure
+MÉQUITAZINE,261794,3,66854318,"PRIMALAN 10 mg, comprimé sécable",orale,entrainement
+CLOXACILLINE,255582,5,63416987,"CLOXACILLINE BIOGARAN 500 mg, gélule",orale,entrainement
+NABUMÉTONE,254714,2,64224915,"NABUCOM 500 mg, comprimé pelliculé",orale,entrainement
+TICAGRÉLOR,252037,8,65532093,"TICAGRELOR BIOGARAN 90 mg, comprimé pelliculé",orale,entrainement
+SULPIRIDE,251068,5,61055303,"SULPIRIDE TEVA 50 mg, gélule",orale,entrainement
+MÉLOXICAM,247958,10,60330522,"MELOXICAM BIOGARAN 15 mg, comprimé sécable",orale,entrainement
+SPIRAMYCINE,241984,7,69323454,"SPIRAMYCINE VIATRIS 3 M.U.I, comprimé pelliculé",orale,entrainement
+BÉTAXOLOL,238145,4,67056604,"BETAXOLOL VIATRIS 20 mg, comprimé pelliculé sécable",orale,entrainement
+NADOLOL,234173,1,62092895,"CORGARD 80 mg, comprimé sécable",orale,entrainement

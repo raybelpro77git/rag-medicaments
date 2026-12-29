@@ -1,0 +1,308 @@
+[
+  {
+    "modele": "ministral-3:8b",
+    "part_gpu": 0.8456962073167207,
+    "mesures": [
+      {
+        "id": "q008",
+        "premier_mot": 0.7801733999986027,
+        "total": 2.7234074999996665,
+        "tokens": 75,
+        "tokens_par_seconde": 38.59444188577589
+      },
+      {
+        "id": "q002",
+        "premier_mot": 0.5288323999993736,
+        "total": 2.316308100000242,
+        "tokens": 73,
+        "tokens_par_seconde": 40.837584451285515
+      },
+      {
+        "id": "q018",
+        "premier_mot": 0.8933233999996446,
+        "total": 3.2539378000001307,
+        "tokens": 90,
+        "tokens_par_seconde": 38.12682082046377
+      },
+      {
+        "id": "q016",
+        "premier_mot": 0.38388769999983197,
+        "total": 1.4067078999996738,
+        "tokens": 44,
+        "tokens_par_seconde": 43.023790200353965
+      },
+      {
+        "id": "q015",
+        "premier_mot": 0.70665100000042,
+        "total": 2.517720499999996,
+        "tokens": 71,
+        "tokens_par_seconde": 39.204599417342344
+      },
+      {
+        "id": "q009",
+        "premier_mot": 0.706390499999543,
+        "total": 1.7872293000000354,
+        "tokens": 43,
+        "tokens_par_seconde": 39.78729526892048
+      },
+      {
+        "id": "q007",
+        "premier_mot": 0.7502740999989328,
+        "total": 3.0305459999999584,
+        "tokens": 90,
+        "tokens_par_seconde": 39.46845637112979
+      },
+      {
+        "id": "q035",
+        "premier_mot": 0.7418981999999232,
+        "total": 2.665351499999815,
+        "tokens": 76,
+        "tokens_par_seconde": 39.511574551842564
+      },
+      {
+        "id": "q006",
+        "premier_mot": 0.40324949999921955,
+        "total": 2.2088508999986516,
+        "tokens": 77,
+        "tokens_par_seconde": 42.64479708553273
+      },
+      {
+        "id": "q038",
+        "premier_mot": 0.8857055999997101,
+        "total": 2.973302499998681,
+        "tokens": 80,
+        "tokens_par_seconde": 38.322306906265226
+      },
+      {
+        "id": "q028",
+        "premier_mot": 0.6888901000002079,
+        "total": 2.530997900001239,
+        "tokens": 74,
+        "tokens_par_seconde": 40.16766199238117
+      },
+      {
+        "id": "q003",
+        "premier_mot": 0.5919907000006788,
+        "total": 2.4636921000001166,
+        "tokens": 76,
+        "tokens_par_seconde": 40.60364802407155
+      },
+      {
+        "id": "q048",
+        "premier_mot": 0.5879432999990968,
+        "total": 1.7865072999993572,
+        "tokens": 49,
+        "tokens_par_seconde": 40.88222165673117
+      },
+      {
+        "id": "q050",
+        "premier_mot": 0.31305149999934656,
+        "total": 1.4058181999989756,
+        "tokens": 48,
+        "tokens_par_seconde": 43.9201677750409
+      },
+      {
+        "id": "q014",
+        "premier_mot": 0.5018331999999646,
+        "total": 1.8154123000003892,
+        "tokens": 55,
+        "tokens_par_seconde": 41.859155358352425
+      },
+      {
+        "id": "q045",
+        "premier_mot": 0.49876340000082564,
+        "total": 1.8205238000009558,
+        "tokens": 55,
+        "tokens_par_seconde": 41.61493174016242
+      },
+      {
+        "id": "q033",
+        "premier_mot": 0.3267410000007658,
+        "total": 1.511523400000442,
+        "tokens": 51,
+        "tokens_par_seconde": 43.04723801324336
+      },
+      {
+        "id": "q037",
+        "premier_mot": 0.6531159000005573,
+        "total": 2.365758800000549,
+        "tokens": 68,
+        "tokens_par_seconde": 39.70879438844661
+      },
+      {
+        "id": "q047",
+        "premier_mot": 0.5312450000001263,
+        "total": 1.0223596000014368,
+        "tokens": 21,
+        "tokens_par_seconde": 42.7674185586158
+      },
+      {
+        "id": "q043",
+        "premier_mot": 0.6930073999992601,
+        "total": 1.6996579999995447,
+        "tokens": 40,
+        "tokens_par_seconde": 39.738086273372204
+      }
+    ],
+    "resume": {
+      "premier_mot": 0.622553300000618,
+      "total": 2.262579499999447,
+      "tokens": 69.5,
+      "tokens_par_seconde": 40.385655008226365,
+      "total_max": 3.2539378000001307
+    }
+  },
+  {
+    "modele": "ministral-3:3b",
+    "part_gpu": 1.0,
+    "mesures": [
+      {
+        "id": "q008",
+        "premier_mot": 0.3194029000005685,
+        "total": 0.7056957999993756,
+        "tokens": 64,
+        "tokens_par_seconde": 165.1382775045542
+      },
+      {
+        "id": "q002",
+        "premier_mot": 0.22306029999890598,
+        "total": 0.6700079000002006,
+        "tokens": 75,
+        "tokens_par_seconde": 167.75896392063882
+      },
+      {
+        "id": "q018",
+        "premier_mot": 0.3607460999992327,
+        "total": 1.2686407000001054,
+        "tokens": 145,
+        "tokens_par_seconde": 159.71238553027817
+      },
+      {
+        "id": "q016",
+        "premier_mot": 0.15334360000088054,
+        "total": 0.4254316000005929,
+        "tokens": 47,
+        "tokens_par_seconde": 172.70776376517625
+      },
+      {
+        "id": "q015",
+        "premier_mot": 0.2808298999989347,
+        "total": 0.9648780999996234,
+        "tokens": 108,
+        "tokens_par_seconde": 157.88088764143495
+      },
+      {
+        "id": "q009",
+        "premier_mot": 0.27420580000034533,
+        "total": 0.8207996000001003,
+        "tokens": 87,
+        "tokens_par_seconde": 159.17973038247047
+      },
+      {
+        "id": "q007",
+        "premier_mot": 0.2896861999997782,
+        "total": 0.8002777000001515,
+        "tokens": 82,
+        "tokens_par_seconde": 160.59915234983978
+      },
+      {
+        "id": "q035",
+        "premier_mot": 0.2973559000001842,
+        "total": 0.7379559000000881,
+        "tokens": 71,
+        "tokens_par_seconde": 160.77461663179443
+      },
+      {
+        "id": "q006",
+        "premier_mot": 0.16530869999951392,
+        "total": 0.5351527999991958,
+        "tokens": 62,
+        "tokens_par_seconde": 167.63598117069398
+      },
+      {
+        "id": "q038",
+        "premier_mot": 0.3525833000003331,
+        "total": 0.792256599999746,
+        "tokens": 69,
+        "tokens_par_seconde": 156.9608735213831
+      },
+      {
+        "id": "q028",
+        "premier_mot": 0.2910570000003645,
+        "total": 0.7772074000004068,
+        "tokens": 78,
+        "tokens_par_seconde": 160.34008543248655
+      },
+      {
+        "id": "q003",
+        "premier_mot": 0.2514238000003388,
+        "total": 0.694033900001159,
+        "tokens": 71,
+        "tokens_par_seconde": 160.44762627906135
+      },
+      {
+        "id": "q048",
+        "premier_mot": 0.2410170000002836,
+        "total": 0.5051589000013337,
+        "tokens": 43,
+        "tokens_par_seconde": 162.76904208526068
+      },
+      {
+        "id": "q050",
+        "premier_mot": 0.12922190000062983,
+        "total": 0.4530603000002884,
+        "tokens": 56,
+        "tokens_par_seconde": 172.88753048686365
+      },
+      {
+        "id": "q014",
+        "premier_mot": 0.1986845000010362,
+        "total": 0.8611436000010144,
+        "tokens": 112,
+        "tokens_par_seconde": 169.06451471691506
+      },
+      {
+        "id": "q045",
+        "premier_mot": 0.20440569999846048,
+        "total": 0.4575589999985823,
+        "tokens": 43,
+        "tokens_par_seconde": 169.8960078389228
+      },
+      {
+        "id": "q033",
+        "premier_mot": 0.14045380000061414,
+        "total": 0.7588546000006318,
+        "tokens": 102,
+        "tokens_par_seconde": 164.93111700407476
+      },
+      {
+        "id": "q037",
+        "premier_mot": 0.26330200000120385,
+        "total": 0.502161000000342,
+        "tokens": 40,
+        "tokens_par_seconde": 167.0578604899807
+      },
+      {
+        "id": "q047",
+        "premier_mot": 0.22370260000025155,
+        "total": 0.49795979999908013,
+        "tokens": 47,
+        "tokens_par_seconde": 171.36523400469613
+      },
+      {
+        "id": "q043",
+        "premier_mot": 0.2816268000005948,
+        "total": 0.5238962000003085,
+        "tokens": 40,
+        "tokens_par_seconde": 165.18618547930836
+      }
+    ],
+    "resume": {
+      "premier_mot": 0.25736290000077133,
+      "total": 0.6998648500002673,
+      "tokens": 70.0,
+      "tokens_par_seconde": 165.0346972543145,
+      "total_max": 1.2686407000001054
+    }
+  }
+]

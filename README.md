@@ -64,13 +64,13 @@ flowchart LR
 | Base vectorielle | Qdrant (mode local, similarité cosinus) |
 | LLM | [Ministral 3 8B Instruct](https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512), quantifié (Q4_K_M), Ollama |
 | Préparation des données | pandas, Beautiful Soup |
-| Qualité du code | pytest (156 tests), Ruff, uv |
+| Qualité du code | pytest (182 tests), Ruff, uv |
 
 Tout tourne en local, sur un PC avec une carte graphique de 8 Go : environ 7 secondes par question, en moyenne sur 50 questions. Une petite partie du LLM déborde alors sur le processeur.
 
 ## Résultats
 
-Le système est mesuré sur trois jeux de questions écrits pour le projet :
+Le système complet est mesuré sur trois jeux de questions écrits pour le projet. Un quatrième jeu, décrit plus bas, mesure seulement la lecture du LLM. Les trois premiers sont :
 
 - **Validation**, 50 questions : elles servent à comparer les versions et à faire les choix.
 - **Recherche**, 112 questions difficiles : elles servent à améliorer la recherche.
@@ -175,9 +175,117 @@ Le LLM donne aussi plus de réponses justes et moins de réponses fausses. Ce ta
 
 Les autres réponses sont incomplètes, ou disent à tort que l'information manque.
 
+### Faut-il faire un fine-tuning du LLM ? Mesurer avant de décider
+
+**1. Le constat.** Dans la V1.4, la recherche trouve presque toujours le bon passage. Les erreurs qui restent viennent surtout de la lecture : le LLM a le bon passage, mais le comprend mal. L'idée était donc de faire un *fine-tuning* de Ministral 8B, c'est-à-dire de continuer son entraînement sur des exemples du projet. La méthode prévue était LoRA (*Low-Rank Adaptation*), qui garde le modèle intact et n'entraîne que de petites tables ajoutées à côté des siennes.
+
+**2. Le problème.** La V1.4 donne déjà 37 réponses justes sur les 40 questions du jeu de validation, et 22 sur les 24 du jeu « autre marque ». Il reste donc 5 erreurs en tout, dont 4 erreurs de lecture. C'est trop peu pour prouver qu'un fine-tuning apporte quelque chose : réparer 2 réponses pourrait être un hasard.
+
+**3. Un nouveau jeu de questions.** Les erreurs de Ministral 8B dans les versions V1.2 à V1.4 ont été relues, sans utiliser le jeu de test. Elles se rangent en quatre difficultés. 120 questions ont été écrites, 30 par difficulté, sur **40 molécules qui ne sont pas dans le RAG** :
+
+| Ce que le LLM doit savoir faire | Exemple de question | Pourquoi il peut se tromper |
+|---|---|---|
+| Comparer un nombre à une limite | « Kaliémie à 4,8 mmol/l : je peux prescrire du Kayexalate ? » | Le document l'interdit en dessous de 5. Le LLM doit voir que 4,8 est plus petit que 5, donc répondre non. |
+| Trouver une information présente | « Progestan et allergie à la cacahuète ? » | Le document l'interdit en cas d'allergie « à l'arachide », le nom médical de la cacahuète. Le LLM risque de ne pas faire le lien et de dire que l'information manque. |
+| Ne pas mélanger les médicaments | « Dose maximale de telmisartan dans l'hypertension ? » | Un autre passage donne la dose maximale du losartan, un médicament proche. Le LLM risque de donner cette dose à la place. |
+| Respecter une condition ou une exception | « Un patient cœliaque peut-il prendre du Diamox ? » | Le document interdit le Diamox en cas d'allergie au blé, mais fait une exception pour la maladie cœliaque. Le LLM risque d'oublier l'exception et de répondre non. |
+
+Pour mesurer seulement la lecture, la recherche n'intervient pas : le LLM reçoit 5 passages choisis à l'avance, dont le bon. 150 autres molécules ont été réservées à un éventuel fine-tuning. Aucune molécule n'est commune à deux groupes, pour que le modèle ne puisse pas avoir déjà vu une réponse.
+
+**4. Les règles, fixées avant de voir les résultats.**
+
+- **Faire un fine-tuning seulement si Ministral 8B fait au moins 15 erreurs** : réponses fausses, incomplètes ou refus à tort.
+- **Garder LoRA seulement s'il gagne au moins 8 réponses justes**, sans réponse fausse en plus et sans dégrader le RAG complet.
+
+**Pourquoi 8 ?** Pour écarter le hasard. Un fine-tuning répare des réponses, mais peut aussi en abîmer. S'il en répare 10 et en abîme 2, soit un gain de 8, un tel écart arriverait par hasard moins de 5 fois sur 100 (test de McNemar). S'il en répare 5 et en abîme 2, on ne peut rien conclure.
+
+**Pourquoi 15 ?** Parce que l'effort doit en valoir la peine. Un fine-tuning demande d'écrire des centaines d'exemples et de louer un GPU. Avec 15 erreurs, il faut déjà en réparer plus de la moitié pour gagner 8 réponses. Avec moins, on paierait ce coût avec peu de chances de prouver un progrès.
+
+**5. Le résultat.** Ministral 8B lit mieux que prévu, avec **108 réponses justes sur 119** :
+
+| Difficulté | Justes | Fausses | Incomplètes | Refus à tort |
+|---|---|---|---|---|
+| Ne pas mélanger les médicaments | 29 sur 29 | 0 | 0 | 0 |
+| Trouver une information présente | 28 sur 30 | 0 | 1 | 1 |
+| Comparer un nombre à une limite | 27 sur 30 | 3 | 0 | 0 |
+| Respecter une condition ou une exception | **24 sur 30** | 3 | 3 | 0 |
+| **Total** | **108 sur 119** | **6** | **4** | **1** |
+
+Une question a été retirée après lecture des réponses : le découpage avait fait perdre un titre à un passage, qui devenait trompeur.
+
+**6. La décision.** Avec 11 erreurs, moins que les 15 demandées, **pas de fine-tuning pour Ministral 8B**. Cette décision dépend en partie du jugement : dans 5 réponses, le LLM dit d'abord que l'information manque, puis donne la bonne. Elles ont été comptées justes, comme dans les évaluations précédentes ; comptées comme des erreurs, elles auraient mené à 16.
+
+**7. Et le petit modèle ?** La même question se posait pour Ministral 3B, presque trois fois plus petit : après un fine-tuning, pourrait-il remplacer le 8B, en étant plus rapide et moins cher à déployer ? Il a été mesuré sur les mêmes 119 questions, avec le même seuil de 15 erreurs. Une règle a été ajoutée avant la mesure : pour remplacer le 8B, il lui faut au moins 105 réponses justes et pas plus de 6 fausses.
+
+| 119 questions de lecture | Justes | Fausses | Incomplètes | Refus à tort | Erreurs au total |
+|---|---|---|---|---|---|
+| Ministral 8B | **108** | **6** | 4 | 1 | **11** |
+| Ministral 3B | 106 | 8 | 5 | 0 | 13 |
+
+Avec 13 erreurs, **pas de fine-tuning non plus pour le 3B**. Il ne remplace pas le 8B tel quel, car il donne 8 réponses fausses. Là aussi, le jugement compte : 4 réponses douteuses ont été comptées justes.
+
+**8. Ce que ces deux mesures ne disent pas.** Dans les 119 questions, le bon passage est toujours donné. Elles mesurent la lecture, mais pas le reste du travail du LLM dans le RAG : reconnaître que l'information manque, répondre quand le bon passage est absent, ou prévenir que le document d'une marque n'existe pas. Or le 3B était nettement moins bon que le 8B sur le jeu de test (18 réponses justes contre 22, et 4 pièges sur 6 contre 6), avec l'ancienne recherche et l'ancienne consigne. Il n'avait jamais été mesuré avec la V1.4.
+
+**9. Une deuxième question, avec sa propre règle.** Le 3B peut-il remplacer le 8B dans le RAG complet, pour répondre plus vite et à moindre coût ? On compte cette fois les erreurs sur trois jeux séparés, soit 193 questions :
+
+| Jeu de questions | Nombre | Ce qu'il mesure | Erreurs du 8B |
+|---|---|---|---|
+| **Lecture** | 119 | la lecture seule, avec le bon passage toujours donné | 11 |
+| **Validation** | 40, plus 10 pièges | le RAG complet, sur les questions courantes | 3, et aucun piège raté |
+| **Autre marque** | 24 | le RAG complet, quand la question cite une autre marque que celle du document | 2 |
+
+Les 24 questions « autre marque » viennent des 112 questions difficiles du jeu de recherche. Le jeu de test n'est pas utilisé. Le 8B fait donc 16 erreurs en tout. La règle a été écrite avant la mesure :
+
+- **24 erreurs ou plus pour le 3B :** l'écart est d'au moins 8, donc le combler serait un progrès prouvable. On fait un fine-tuning du 3B avec LoRA.
+- **Moins de 24 :** l'écart est trop petit pour être prouvé. Pas de fine-tuning : le choix se fait sur la vitesse et les réponses fausses.
+
+Cette deuxième question n'efface pas la première : sur la lecture seule, le fine-tuning n'était pas justifié.
+
+**10. Le résultat.** Le 3B fait **20 erreurs, contre 16 pour le 8B** :
+
+| Questions | Nombre | Erreurs, 8B | Erreurs, 3B | Fausses, 8B | Fausses, 3B |
+|---|---|---|---|---|---|
+| Lecture | 119 | 11 | 13 | 6 | 8 |
+| Validation | 40 | 3 | 3 | 0 | 1 |
+| Autre marque que celle du document | 24 | 2 | 4 | 0 | 2 |
+| Pièges | 10 | 0 | 0 | 0 | 0 |
+| **Total** | **193** | **16** | **20** | **6** | **11** |
+
+Le nouveau système aide beaucoup le petit modèle. Sur la validation, le même 3B passe de 33 réponses justes dans la V1.1 à 37 dans la V1.4, et de 9 à 10 pièges réussis. Son retard venait donc en partie de la recherche et de la consigne, pas seulement de sa taille.
+
+**11. La décision.** Avec 20 erreurs, moins que les 24 demandées, **pas de fine-tuning pour le 3B**. Il faut lire ce résultat avec trois précautions :
+
+- **Un petit écart n'est pas une égalité.** 4 erreurs de différence ne prouvent pas que le 8B est meilleur, mais ne prouvent pas non plus que les deux se valent.
+- **Les erreurs du 3B sont plus graves.** Il donne 11 réponses fausses, contre 6. Pour un professionnel de santé, une information fausse est pire qu'un refus. Par exemple, il dit qu'une hausse de 10 à 18 % de la dose d'insuline « est nécessaire », alors que le document dit qu'elle « peut être nécessaire ».
+- **Le jugement compte.** 5 réponses discutables du RAG ont été comptées justes. Comptées toutes comme des erreurs, elles auraient mené à 25, au-dessus du seuil.
+
+Il reste un critère à mesurer : la vitesse.
+
+**12. Le dernier critère : la vitesse.** Les deux LLM répondent aux mêmes 20 questions, avec les mêmes passages et sur la même carte graphique (*benchmark* de latence). Seul le LLM est chronométré, sans la recherche. La règle a été écrite avant cette mesure :
+
+- **Attente médiane du 8B de 10 secondes ou moins :** on garde le 8B, qui donne moins de réponses fausses.
+- **Plus de 10 secondes, avec un 3B au moins 2 fois plus rapide :** le 3B est proposé en option rapide, et le 8B reste le choix par défaut.
+- **Plus de 10 secondes, avec un 3B moins de 2 fois plus rapide :** on garde le 8B, car le gain ne vaut pas les erreurs en plus.
+
+Le seuil de 10 secondes est un choix du projet, pas une norme. Il n'a pas été fixé à l'aveugle : le système complet avec le 8B prenait déjà environ 7 secondes par question. Le résultat probable était donc connu, et la mesure sert surtout à chiffrer le gain du 3B.
+
+| 20 questions, valeurs médianes sauf la plus longue attente | Ministral 8B | Ministral 3B |
+|---|---|---|
+| Temps avant le premier mot | 0,6 s | **0,3 s** |
+| Temps total de la réponse | 2,3 s | **0,7 s** |
+| Attente la plus longue | 3,3 s | **1,3 s** |
+| Tokens écrits par seconde | 40 | **165** |
+| Part du modèle sur la carte graphique | 85 % | **100 %** |
+
+**13. La décision finale : Ministral 8B reste le LLM du système, sans LoRA.** Il répond en 2,3 secondes, bien en dessous des 10 secondes fixées. Le 3B répond environ 3 fois plus vite, mais on gagnerait 1,6 seconde en échange de 11 réponses fausses au lieu de 6. Pour des questions sur les médicaments, l'échange n'en vaut pas la peine.
+
+Ce choix vaut pour un utilisateur à la fois, sur cette carte de 8 Go. Une partie de l'avance du 3B vient aussi de la carte : il y tient en entier, alors que 15 % du 8B débordent sur le processeur. Avec une carte plus grande, l'écart serait sans doute plus petit. Avec beaucoup d'utilisateurs en même temps, il faudrait refaire la mesure.
+
+**Ce que cette étude a apporté :** elle a évité un fine-tuning coûteux dont le gain n'aurait probablement pas pu être prouvé. Elle suggère aussi que le reste du système compte autant que la taille du LLM : avec une meilleure recherche et une meilleure consigne, le même petit modèle passe de 33 à 37 réponses justes sur 40. Cet écart de 4 est encourageant, mais trop petit pour être une preuve.
+
 ### Toutes les expériences sur les réponses
 
-Ce tableau réunit les huit expériences qui ont mesuré les réponses du LLM. Elles portent sur le choix du LLM, sa consigne (*prompt engineering*), la question qu'il reçoit et les passages qu'on lui donne. Chacune change un seul élément, en gras. Les expériences 1 à 4 partent de la V1.1. La 5 part de la V1.2, puis la 6, la 7 et la 8 ajoutent chacune un changement à la précédente. Résultats sur la validation (50 questions) :
+Ce tableau réunit les neuf expériences qui ont mesuré les réponses du LLM. Elles portent sur le choix du LLM, sa consigne (*prompt engineering*), la question qu'il reçoit et les passages qu'on lui donne. Chacune change un seul élément, en gras. Les expériences 1 à 4 partent de la V1.1. La 5 part de la V1.2, puis la 6, la 7, la 8 et la 9 ajoutent chacune un changement à la précédente. Résultats sur la validation (50 questions) :
 
 | Expérience | LLM | Consigne (prompt) | Molécule ajoutée | Choix des 5 passages | Justes (sur 40) | Fausses | Pièges (sur 10) | Décision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -190,17 +298,20 @@ Ce tableau réunit les huit expériences qui ont mesuré les réponses du LLM. E
 | 6 | 8B | V1.1 | **pour la recherche et le LLM** | reranker | 37 | 2 | 9 | rejetée : un piège raté |
 | 7 | 8B | **V1.1 + prévenir si la marque manque** | pour la recherche et le LLM | reranker | **37** | **1** | **10** | **gardée : c'est la V1.3** |
 | 8 | 8B | V1.1 + prévenir si la marque manque | pour la recherche et le LLM | **fusion harrier + reranker** | **37** | **0** | **10** | **gardée : c'est la V1.4** |
+| 9 | **3B** | V1.1 + prévenir si la marque manque | pour la recherche et le LLM | fusion harrier + reranker | 37 | 1 | 10 | rejetée : plus rapide, mais plus de réponses fausses |
 
 Tous les LLM sont des Ministral 3.
 
-**Un changement d'attente à connaître :** le piège sur l'Efferalgan demandait un refus, car le système n'a pas le document de ce médicament. Depuis l'expérience 7, il est réussi si le système prévient que ce document manque, puis donne la bonne dose d'un autre médicament au paracétamol. Ce choix a été fait après avoir vu la réponse de l'expérience 6, qui était mauvaise dans les deux cas : elle ne prévenait pas et inversait une règle de sécurité.
+**Un changement d'attente à connaître :** le piège sur l'Efferalgan demandait un refus, car le système n'a pas le document de ce médicament. L'expérience 7 a ajouté à la consigne une règle : prévenir quand le document d'une marque manque (*prompt engineering*). Depuis, le piège est réussi si le système prévient que ce document manque, puis donne la bonne dose d'un autre médicament au paracétamol. Ce choix a été fait après avoir vu la réponse de l'expérience 6, qui était mauvaise dans les deux cas : elle ne prévenait pas et inversait une règle de sécurité.
 
 ### Ce qui reste à améliorer
 
-- **Les nombres, les limites et les exceptions.** C'est le point faible principal. Le LLM a le bon passage, mais compare parfois mal un nombre à une limite, ou lit la mauvaise ligne d'un tableau. Dans le cas de l'allopurinol, l'erreur serait dangereuse.
-- **Les cas que le document ne couvre pas.** Le LLM étend parfois un conseil à une situation dont le passage ne parle pas, au lieu de le signaler.
-- **Le classement des passages.** Il reste 6 questions difficiles sur 112 où le bon passage n'est pas dans les 5 premiers.
-- **L'avertissement sur la marque.** Il n'apparaît pas à chaque fois.
+- **Les exceptions et les limites.** C'est le point faible principal : 9 des 11 erreurs sur les 119 questions de lecture. Le LLM a le bon passage, mais comprend parfois une exception à l'envers ou compare mal un nombre à une limite. Dans le cas de l'allopurinol, l'erreur serait dangereuse. *Pistes :* demander au LLM de citer la phrase exacte du document avant de conclure (*prompt engineering*), et faire comparer les nombres par du code plutôt que par le LLM.
+- **Les cas que le document ne couvre pas.** Le LLM étend parfois un conseil à une situation dont le passage ne parle pas, au lieu de le signaler. *Pistes :* montrer dans la consigne un exemple où l'information manque (*few-shot prompting*), puis vérifier chaque phrase de la réponse avec les passages.
+- **Le classement des passages.** Il reste 6 questions difficiles sur 112 où le bon passage n'est pas dans les 5 premiers. *Pistes :* donner plus de 5 passages au LLM, ou ajouter une recherche par mots exacts (*BM25*) aux deux classements actuels.
+- **L'avertissement sur la marque.** Il n'apparaît pas à chaque fois. *Piste :* l'afficher avec du code, qui sait déjà quelle marque est citée et de quels médicaments viennent les passages.
+
+Ces pistes ne sont pas encore testées. Chacune sera mesurée seule, comme les expériences précédentes.
 
 **Limites :** les jeux de questions sont petits : sur le test, une seule réponse différente change le résultat de 4 points. Les chiffres de validation sont un peu optimistes, car les choix ont été faits sur ces questions : ceux du test sont les plus fiables. De plus, les questions n'ont pas été écrites par un professionnel de santé.
 
@@ -259,6 +370,19 @@ Comparer un autre LLM sur les mêmes passages, avec son nom dans Ollama et un no
 uv run python -m rag_medicaments.evaluation.rejouer_reponses ministral-3:14b llm_14b
 ```
 
+Mesurer la lecture d'un LLM. La première commande choisit les 190 molécules et prépare leurs passages :
+
+```bash
+uv run python -m rag_medicaments.lecture.preparer_groupes
+uv run python -m rag_medicaments.evaluation.rejouer_reponses ministral-3:8b sans_lora --reponses data/lecture/questions_mesure.jsonl --passages data/processed/passages_lecture.jsonl --dossier data/lecture/reponses
+```
+
+Comparer la vitesse de plusieurs LLM sur 20 questions :
+
+```bash
+uv run python -m rag_medicaments.evaluation.mesurer_vitesse ministral-3:8b ministral-3:3b
+```
+
 ## Organisation du projet
 
 ```
@@ -270,12 +394,14 @@ src/rag_medicaments/
 ├── recherche/     dictionnaire des marques, recherche sémantique et reranker
 ├── generation/    prompt et appel au LLM
 ├── evaluation/    mesures et collecte des réponses
+├── lecture/       choix des molécules qui mesurent ou entraînent la lecture
 ├── rag.py         le système complet
 └── poser_question.py   la commande pour poser une question
 data/evaluation/   questions, réponses et verdicts
 ├── experiences/   réponses de chaque expérience
 ├── noms/          réponses sur les noms de marque
 └── test/          réponses sur le jeu de test
+data/lecture/      molécules, questions de lecture et réponses jugées
 tests/             même organisation que src/
 ```
 
@@ -289,7 +415,6 @@ tests/             même organisation que src/
 
 **Améliorations prévues :**
 
-- [ ] Fine-tuning avec LoRA, pour mieux lire les nombres, les limites et les exceptions
 - [ ] Démo en ligne : API et interface React
 
 ## Données

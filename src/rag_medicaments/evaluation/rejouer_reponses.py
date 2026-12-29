@@ -10,6 +10,13 @@ Pour un autre jeu de questions, donner le fichier de départ et le dossier :
     uv run python -m rag_medicaments.evaluation.rejouer_reponses ministral-3:3b llm_3b
         --reponses data/evaluation/test/llm_8b.jsonl
         --dossier data/evaluation/test
+
+Pour des passages qui ne sont pas ceux du RAG, donner aussi leur fichier :
+    uv run python -m rag_medicaments.evaluation.rejouer_reponses
+        ministral-3:8b sans_lora
+        --reponses data/lecture/questions_mesure.jsonl
+        --passages data/processed/passages_lecture.jsonl
+        --dossier data/lecture/reponses
 """
 
 import argparse
@@ -46,6 +53,31 @@ def lire_passages(chemin: Path) -> dict[str, dict]:
     return {fiche["id"]: fiche for fiche in fiches}
 
 
+def retrouver_passages(
+    identifiants: list[str], passages_par_id: dict[str, dict]
+) -> list[models.ScoredPoint]:
+    """Remet des passages déjà trouvés sous la forme renvoyée par Qdrant.
+
+    Args:
+        identifiants: Identifiants des passages, dans l'ordre donné au LLM.
+        passages_par_id: Dictionnaire renvoyé par lire_passages.
+
+    Returns:
+        Les passages, dans le même ordre.
+    """
+    passages = []
+
+    for identifiant in identifiants:
+        # Le prompt lit seulement le payload. Les zéros sont là parce que
+        # Qdrant exige ces champs
+        passage = models.ScoredPoint(
+            id=0, version=0, score=0, payload=passages_par_id[identifiant]
+        )
+        passages.append(passage)
+
+    return passages
+
+
 def rejouer_reponses(
     client: Client,
     modele_llm: str,
@@ -72,16 +104,7 @@ def rejouer_reponses(
     nouvelles = []
 
     for numero, fiche in enumerate(reponses, start=1):
-        passages = []
-
-        for identifiant in fiche["passages"]:
-            # Le prompt lit seulement le payload. Les zéros sont là parce que
-            # Qdrant exige ces champs
-            passage = models.ScoredPoint(
-                id=0, version=0, score=0, payload=passages_par_id[identifiant]
-            )
-            passages.append(passage)
-
+        passages = retrouver_passages(fiche["passages"], passages_par_id)
         completee = ajouter_molecules(fiche["question"], marques)
         reponse = generer_reponse(client, completee, passages, modele_llm)
 
@@ -97,17 +120,24 @@ def rejouer_reponses(
     return nouvelles
 
 
-def main(modele_llm: str, nom: str, chemin_reponses: Path, dossier: Path) -> None:
+def main(
+    modele_llm: str,
+    nom: str,
+    chemin_reponses: Path,
+    chemin_passages: Path,
+    dossier: Path,
+) -> None:
     """Relit des réponses déjà collectées, les rejoue et écrit le résultat.
 
     Args:
         modele_llm: Nom du modèle dans Ollama.
         nom: Nom de l'expérience, utilisé pour le fichier à écrire.
         chemin_reponses: Fichier JSONL d'où viennent les questions et les passages.
+        chemin_passages: Fichier JSONL qui contient le texte de ces passages.
         dossier: Dossier où ranger le résultat.
     """
     reponses = lire_questions(chemin_reponses)
-    passages_par_id = lire_passages(FICHIER_PASSAGES)
+    passages_par_id = lire_passages(chemin_passages)
     marques = charger_marques(FICHIER_MARQUES)
 
     nouvelles = rejouer_reponses(
@@ -137,6 +167,12 @@ if __name__ == "__main__":
         help="réponses à rejouer (par défaut : %(default)s)",
     )
     analyseur.add_argument(
+        "--passages",
+        type=Path,
+        default=FICHIER_PASSAGES,
+        help="texte des passages (par défaut : %(default)s)",
+    )
+    analyseur.add_argument(
         "--dossier",
         type=Path,
         default=DOSSIER_EXPERIENCES,
@@ -155,4 +191,10 @@ if __name__ == "__main__":
     if arguments.dossier / f"{arguments.nom}.jsonl" == arguments.reponses:
         analyseur.error("ce nom remplacerait le fichier de départ, choisis-en un autre")
 
-    main(arguments.modele_llm, arguments.nom, arguments.reponses, arguments.dossier)
+    main(
+        arguments.modele_llm,
+        arguments.nom,
+        arguments.reponses,
+        arguments.passages,
+        arguments.dossier,
+    )
